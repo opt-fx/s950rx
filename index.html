@@ -710,7 +710,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .advbar select { padding-right: 32px !important; min-width: 100px !important; }
 .advbar { gap: 7px; }
 /* Edit sample review */
-.edgrid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.edgrid { grid-template-columns: repeat(9, minmax(0, 1fr)); }
 @media (max-width: 1250px) {
   .edgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
@@ -782,6 +782,10 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .slgrid .cell { white-space: nowrap; }
 .dicebtn { padding: 4px 8px; display: inline-flex; align-items: center; color: var(--tx); }
 .dicebtn svg { display: block; }
+@keyframes dieroll{to{transform:rotate(90deg)}}
+svg.dice.roll{animation:dieroll .3s ease-out}
+@media (prefers-reduced-motion:reduce){svg.dice.roll{animation:none}}
+#edAudition ~ .notename, label.inline:has(#edAudNote) { align-items: baseline; }
 /* v146b */
 .playgrp .check { margin: 0 8px 0 4px; }
 .playgrp button { transition: none; }
@@ -1049,6 +1053,30 @@ footer.credit .line { letter-spacing:.06em; }
 /* home link (the sun logo) in the footer */
 a.homelogo { display:inline-flex; line-height:0; } a.homelogo:hover { opacity:.8; }
 
+/* delete on the sampler: hidden until "Allow delete" is ticked */
+.act.delact { display: none; }
+body.deleteOn .act.delact { display: inline-block; }
+.list li .act.delact { color: var(--bad); }
+
+/* Send / record panel: two text sizes only. 13px for text and controls, 12px for hints, data, table heads and small buttons. */
+#drop p, #drop p b, #sendAll, #recAll, #recPanel label, #recPanel input, #recPanel select, #recSummary, #recSteps, #recSteps li, #recSeqStatus { font-size: 13px; }
+#drop .hint, #recPanel .hint, #queue th, #queue td, #queue td.mono, #queue td button, #queue button, #clearQueue, #recPanel button.small, #recPanel code, #sendText { font-size: 12px; }
+#queue td input, #queue td select { font-size: 13px; }
+#recPanel h4 { font-size: 13px; }
+#queue td:nth-child(5), #queue td:nth-child(6) { white-space: nowrap; }
+#recSummary { color: var(--text, inherit); }
+
+/* Sampler memory: title on its own line, then the three controls on one row */
+.library .panel-head { flex-direction: column; align-items: stretch; gap: 8px; margin-bottom: 12px; }
+.library .panel-head .buttons.tight { flex-wrap: wrap; gap: 6px; align-items: center; }
+.library .panel-head .buttons.tight .check { order: 3; margin-left: auto; white-space: nowrap; }
+.library .panel-head .buttons.tight #refresh { order: 1; }
+.library .panel-head .buttons.tight #backup { order: 2; }
+.memcols h3 { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 4px; padding-bottom: 4px; border-bottom: 1px solid var(--edge); }
+.memcols h3 .count { font-size: 12px; }
+.memcols { gap: 16px; }
+.list li { padding: 3px 6px; }
+
 </style>
 </head>
 <body>
@@ -1080,7 +1108,7 @@ a.homelogo { display:inline-flex; line-height:0; } a.homelogo:hover { opacity:.8
   <div class="unit">
     <div class="bezel">
       <div id="lcdBox" class="lcdbox"><canvas id="lcd" role="img" aria-label="sampler display"></canvas></div>
-      <div class="lampbox"><button id="lcdRead" data-needs="link" class="lcdread" title="Hold to show what the sampler is displaying right now; let go to return (one read, not polled). Needs a V1.0A or V1.2A unit.">READ UNIT (HOLD)</button><span id="lcdTag" class="lamptxt"></span><span id="lampTxt" class="lamptxt">NOT CONNECTED</span><span class="lampline" aria-hidden="true"></span><span id="midiLamp" class="lamp" aria-hidden="true"></span></div>
+      <div class="lampbox"><button id="lcdRead" data-needs="link" class="lcdread" title="Hold to show what the sampler is displaying right now; let go to return (one read, not polled). Needs a V1.0A, V1.2A or V1.2B unit.">READ UNIT (HOLD)</button><span id="lcdTag" class="lamptxt"></span><span id="lampTxt" class="lamptxt">NOT CONNECTED</span><span class="lampline" aria-hidden="true"></span><span id="midiLamp" class="lamp" aria-hidden="true"></span></div>
     </div>
   </div>
 </section>
@@ -1095,6 +1123,7 @@ a.homelogo { display:inline-flex; line-height:0; } a.homelogo:hover { opacity:.8
         <h2>Sampler memory</h2>
         <div class="buttons tight">
           <button id="refresh" data-needs="link" class="small">Refresh</button>
+          <label class="check small" title="Show a delete button on each sample and program. Deleting presses the sampler's own keys, as the manual describes, and cannot be undone"><input type="checkbox" id="delAllow"> Allow delete</label>
           <button id="backup" data-needs="link" class="small" title="Save every sample as a WAV file and every program as a program file on your computer. Needs the RS232 connection, because sample dumps cannot pass through MIDI">Back up all</button>
         </div>
       </div>
@@ -1176,7 +1205,7 @@ a.homelogo { display:inline-flex; line-height:0; } a.homelogo:hover { opacity:.8
         <div class="progress" hidden><div id="sendBar"></div><span id="sendText"></span></div>
         <div id="recPanel" class="detour" hidden>
           <h4>Record through the sampler</h4>
-          <p class="hint">Plays a file into the sampler's own input, so it carries the machine's 12-bit sound. The sampler cannot be set up over MIDI, so the app works out the settings and, on a V1.0A or V1.2A sampler, types them in for you. Cable the computer's audio output to the sampler LINE input first.</p>
+          <p class="hint">Plays a file into the sampler's own input, so it carries the machine's 12-bit sound. The sampler cannot be set up over MIDI, so the app works out the settings and, on a V1.0A, V1.2A or V1.2B sampler, types them in for you. Cable the computer's audio output to the sampler LINE input first.</p>
           <p id="recSummary" class="mono"></p>
           <div class="row wrap">
             <label class="inline">Bandwidth (Hz) <input id="recBw" type="number" min="3000" max="19000" step="100" size="7"></label>
@@ -1374,7 +1403,8 @@ a.homelogo { display:inline-flex; line-height:0; } a.homelogo:hover { opacity:.8
         </div>
         <div class="edgrid only-sample">
           <label>Name <input id="edName" maxlength="10" size="11"></label>
-          <label>Mode <select id="edMode"><option value="O">one-shot</option><option value="L">looping</option><option value="A">alternating</option></select></label>
+          <label>Mode <select id="edMode"><option value="O">One shot</option><option value="L">Looping</option><option value="A">Alternating</option></select></label>
+          <label title="TIME DIRECTION (Edit Sample page 05): Normal plays the sample forwards, Reverse plays it backwards on the sampler. The audio is not changed; use Reverse in the audio tools to rewrite the audio itself">Direction <select id="edDir"><option value="N">Normal</option><option value="R">Reverse</option></select></label>
           <label>Start <input id="edStart" type="number" min="0" step="1"></label>
           <label>End <input id="edEnd" type="number" min="1" step="1"></label>
           <label>Loop start <input id="edLoopStart" type="number" min="0" step="1"></label>
@@ -1526,7 +1556,7 @@ a.homelogo { display:inline-flex; line-height:0; } a.homelogo:hover { opacity:.8
   <p class="blurb">Works in Chrome and Edge. Safari and Firefox don't support Web MIDI or Web Serial, so they can't connect to a sampler.</p>
   <div class="footrow">
     <p class="orig">Original concept and code: <a href="https://github.com/dxzl/akai-s950" target="_blank" rel="noopener">dxzl</a>, <i>S950rs</i> v2.4, GPL. Unofficial tool, not affiliated with or endorsed by Akai Professional. Akai is a trade mark of inMusic Brands.</p>
-    <p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 265">v1.1</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmask2"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmask2)"/></svg></a></p>
+    <p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 290">v1.2</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmask2"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmask2)"/></svg></a></p>
   </div>
 </footer>
 
@@ -1601,13 +1631,6 @@ try {
         if (Math.abs(w - outerWidth) > 10 || Math.abs(h - outerHeight) > 10) resizeTo(w, h);
       }, 100));
     }
-  } catch (e) {}
-  // Update note in the log, once per new build.
-  try {
-    const ver = document.querySelector('footer .ver'), build = (ver.title.match(/\d+/) || [''])[0];
-    const seen = localStorage.getItem('s950rx_build');
-    localStorage.setItem('s950rx_build', build);
-    if (seen && seen !== build) say(`Updated to ${ver.textContent} (build ${build}).`);
   } catch (e) {}
 })();
 </script>
@@ -1804,6 +1827,444 @@ var WebMidiTransport = class {
   }
 };
 
+// src/service.js
+var SVC = { POKE: 12, CALL: 13, PEEK: 14 };
+var ROM_VERSION_TEXT = 40882;
+var PROFILES = {
+  B: { rom: "V1.2B", table: 32630, keyBuf: 46439, latch: 46444, mask: 46490, lcd1: 43750, lcd2: 44014, playScroll: 40676, pageVar: 46614, pageBase: 170, pageText: 16694, pageNameField: 16744, nameTables: { program: [21231, 2300], sample: [25602, 6600] } },
+  A: { rom: "V1.0A / V1.2A", table: 32266, keyBuf: 46075, latch: 46080, mask: 46114, lcd1: 43386, lcd2: 43650, playScroll: 40312, pageVar: 46238, pageBase: 68, pageText: 16356, pageNameField: 16406, nameTables: { program: [20861, 2300], sample: [25232, 6600] } }
+};
+var KEYS = {
+  PLAY: 144,
+  RECORD: 145,
+  EDIT_SAMPLE: 146,
+  EDIT_PROGRAM: 147,
+  DISK: 148,
+  MIDI: 149,
+  UTILITY: 150,
+  MASTER_TUNE: 151,
+  CURSOR_LEFT: 8,
+  CURSOR_RIGHT: 9,
+  PAGE_DOWN: 16,
+  PAGE_UP: 17,
+  ENT: 13,
+  ON: 43,
+  OFF: 45,
+  LETTER: 10,
+  SPACE: 32,
+  PB: 15,
+  ...Object.fromEntries("0123456789".split("").map((d) => [d, 48 + +d]))
+};
+var SECTIONS = ["EDIT PROGRAM", "EDIT SAMPLE", "RECORD", "PLAY", "MIDI", "UTILITY", "DISK"];
+var encode = (raw) => raw.flatMap((b) => [b & 127, b >> 7 & 1]);
+var xorAll = (a) => a.reduce((x, v) => x ^ v, 0);
+function frame(op, raw, ch = 0) {
+  const enc = encode(raw);
+  return [240, 71, ch & 127, op, 64, 0, 0, ...enc, xorAll(enc), 247];
+}
+var framePeek = (addr, len, ch = 0) => frame(SVC.PEEK, [addr & 255, addr >> 8, len & 255, len >> 8], ch);
+var framePoke = (addr, data, ch = 0) => frame(SVC.POKE, [addr & 255, addr >> 8, 0, 0, ...data], ch);
+function decodeReply(m) {
+  const a = [...m];
+  if (a[0] !== 240 || a[1] !== 71 || a[3] !== SVC.POKE || a.at(-1) !== 247) throw new Error("not a PEEK reply");
+  const body = a.slice(7, -2);
+  if (body.length % 2) throw new Error("PEEK reply has an odd length");
+  if (xorAll(body) !== a.at(-2)) throw new Error("bad checksum on PEEK reply");
+  const vals = [];
+  for (let i = 0; i < body.length; i += 2) vals.push(body[i] | body[i + 1] << 7);
+  const addr = vals[0] | vals[1] << 8, len = vals[2] | vals[3] << 8;
+  return { addr, len, data: Uint8Array.from(vals.slice(4, 4 + len)) };
+}
+var asText = (bytes) => String.fromCharCode(...bytes.map((b) => b >= 32 && b < 127 ? b : 46));
+var sectionName = (mask) => mask === 255 ? "none" : SECTIONS.filter((_, i) => mask & 1 << i).join(" + ") || `0x${mask.toString(16)}`;
+function recordSetupSteps({ bw, recMs }, { start = 3 } = {}) {
+  const digits = (n, w) => String(Math.round(n)).padStart(w, "0").split("");
+  const tens = Math.min(99999, Math.ceil(recMs / 10));
+  return [
+    { page: 4, keys: [...digits(bw, 5), "ENT"] },
+    { page: 5, keys: [...digits(tens, 5), "ENT"] },
+    { page: 7, keys: [String(start)] }
+    // goes on to page 8, the level page
+  ];
+}
+var recPageFromVar = (v, base = 68) => (v - base >> 1) + 1;
+var nameBytes = (name) => Array.from(String(name).toUpperCase().padEnd(10, " ").slice(0, 10), (c) => c.charCodeAt(0) & 127);
+var PAGE_TEXT_LEN = 700;
+function parseRecordSettings(text) {
+  const bw = /\(\s*3000 to\s*(\d+)\)\s+(\d+)\s*Hz/.exec(text);
+  const tm = /\(\s*250 to ( *)(\d+)\)\s+(\d+)\s*mS/.exec(text);
+  return { bandwidth: bw ? +bw[2] : null, maxBandwidth: bw ? +bw[1] : null, timeMs: tm ? +tm[3] : null, maxTimeMs: tm ? +tm[2] : null, timeWidth: tm ? tm[1].length + tm[2].length : null };
+}
+var PAGE_TABLES = { 1: [20861, 2300], 2: [25232, 6600], 16: [4893, 520], 32: [6587, 480], 64: [7928, 2400] };
+var isDigit = (c) => c >= 48 && c <= 57;
+var isPrintable = (c) => c >= 32 && c <= 126;
+function findPageMarker(u, need = 34) {
+  for (let i = 0; i + 40 < u.length; i++) {
+    if (u[i] !== 0 || !isDigit(u[i + 1]) || !isDigit(u[i + 2])) continue;
+    let ok = 0;
+    for (let k = 3; k < 40; k++) if (isPrintable(u[i + k])) ok++;
+    if (ok >= need) return i;
+  }
+  for (let i = 0; i + 40 < u.length; i++) {
+    if (u[i] === 42 || isPrintable(u[i]) || !isDigit(u[i + 1]) || !isDigit(u[i + 2]) || isDigit(u[i + 3])) continue;
+    let ok = 0;
+    for (let k = 3; k < 40; k++) if (isPrintable(u[i + k])) ok++;
+    if (ok >= need) return i;
+  }
+  return -1;
+}
+function findCursorPage(u) {
+  const starts = [];
+  for (let i = 0; i + 40 < u.length; i++) {
+    if (u[i] !== 42 || !isDigit(u[i + 1]) || !isDigit(u[i + 2]) || isDigit(u[i + 3])) continue;
+    let ok = 0;
+    for (let k = 3; k < 40; k++) if (isPrintable(u[i + k])) ok++;
+    if (ok >= 30) starts.push(i);
+  }
+  for (let n = 0; n < starts.length; n++) {
+    const a = starts[n], b = Math.min(starts[n + 1] ?? a + 80, a + 90);
+    for (let j = a + 4; j < b; j++) {
+      if (u[j] === 0 && isPrintable(u[j - 1]) && isPrintable(u[j + 1])) {
+        const t = [...u.subarray(a, b)].map((c, k) => a + k === j ? "\u2192" : isPrintable(c) ? String.fromCharCode(c) : ".").join("");
+        return { at: a, text: t };
+      }
+    }
+  }
+  return null;
+}
+function currentPageText(u, at) {
+  let end = at + 1;
+  while (end + 3 < u.length && !(u[end] === 42 && isDigit(u[end + 1]) && isDigit(u[end + 2]) && !isDigit(u[end + 3]))) end++;
+  if (end + 3 >= u.length) end = Math.min(u.length, at + 81);
+  return "\u2192" + asText(u.subarray(at + 1, end)).replace(/[^\x20-\x7e]/g, ".");
+}
+function pageRows(text) {
+  return [text.slice(0, 40).padEnd(40), text.slice(40, 80).padEnd(40)];
+}
+var REC_TITLE_TEXT = ["Name of sample to be recorded", "Name of program for monitoring", "AUDIO SOURCE:", "Audio bandwidth", "Recording time", "Pitch of sound being recorded", "START WITH", "Knob sets trig level"];
+var REC_SHIFT = [5, 5, 0, 1, 1, 1, 0, 0];
+var REC_LEVEL_ROWS = ["\u2588nob sets trig level. ENT when ready".padEnd(40), (" ".repeat(21) + "T").padEnd(34) + ".....".padEnd(6)];
+var REC_REPLAY_ROWS = [(" ".repeat(9) + "Press ENT to replay \u2588").padEnd(40), "".padEnd(40)];
+function recordPageRows(table, page) {
+  const s = asText(table);
+  const i = s.indexOf(REC_TITLE_TEXT[page - 1]);
+  if (i < 0) return null;
+  const rows = pageRows(s.slice(i, i + 80).replace(/[^\x20-\x7e]/g, " "));
+  const shift = REC_SHIFT[page - 1] ?? 0;
+  return rows.map((r) => (" ".repeat(shift) + r.trimEnd()).slice(0, 40).padEnd(40));
+}
+var REC_TITLES = ["Sample name", "Monitor program", "Audio source", "Audio bandwidth", "Recording time", "Pitch of sound", "START WITH", "Level (knob sets trig)"];
+function singleProgramRows(strip1, strip2) {
+  const clean = (u) => asText(u).replace(/[^\x20-\x7e]/g, " ");
+  const t1 = clean(strip1), t2 = clean(strip2).trim();
+  if (!t1.startsWith("PROGRAMS.") || !/^\d+$/.test(t2)) return null;
+  const name = t1.slice(30, 40).trim();
+  if (!name || t1.slice(9, 30).trim() || t1.slice(40).trim()) return null;
+  return [(" ".repeat(13) + name).padEnd(40).slice(0, 40), " ".repeat(40)];
+}
+function playWindow(strip1, strip2, offset) {
+  const cut = (u) => asText(u).replace(/[^\x20-\x7e]/g, " ").slice(offset, offset + 40).padEnd(40);
+  return [cut(strip1), cut(strip2)];
+}
+
+// src/mirror.js
+async function readUnitDisplay(s, ch = 0, { mask = null } = {}) {
+  const prof = await s.detectRom(ch);
+  if (!prof.playScroll || !prof.pageText) return { rows: ["UNIT DISPLAY NOT MAPPED", `for ROM ${prof.rom}`.padEnd(40)], ok: false };
+  const m = mask ?? await s.sectionMask(ch);
+  const sec = sectionName(m);
+  if (m === 8) {
+    const a = await s.peek(prof.lcd1, 256, { ch }), b = await s.peek(prof.lcd2, 256, { ch });
+    const off = (await s.peek(prof.playScroll, 1, { ch })).data[0];
+    const rows = off === 0 && singleProgramRows(a.data, b.data) || playWindow(a.data, b.data, off);
+    if (!/[A-Za-z0-9]/.test(rows.join(""))) {
+      const mt = asText(Uint8Array.from((await s.peek(6389, 80, { ch })).data));
+      if (mt.includes("MASTER TUNING")) return { rows: [mt.slice(0, 40), mt.slice(40, 80).replace("+", "\u2588")], section: "MASTER TUNE", ok: true };
+    }
+    const hx = (u2) => [...u2.subarray(0, 120)].map((b2) => b2.toString(16).padStart(2, "0")).join(" ");
+    const debug = /PROGRAMS\./.test(rows.join("")) && !/Scroll with knob/.test(rows.join("")) ? `PLAY scroll ${off}; strip1 ${hx(Uint8Array.from(a.data))} | strip2 ${hx(Uint8Array.from(b.data))}` : void 0;
+    return { rows, section: sec, ok: true, debug };
+  }
+  if (m === 4) {
+    let page;
+    try {
+      page = await s.recPage(ch);
+    } catch {
+      return { rows: REC_LEVEL_ROWS, section: sec, ok: false };
+    }
+    if (page >= 8) return { rows: REC_LEVEL_ROWS, section: sec, ok: true };
+    const bytes2 = [];
+    for (let off = 0; off < 1600; off += 256) bytes2.push(...(await s.peek(prof.pageText + off, 256, { ch })).data);
+    const rows = recordPageRows(Uint8Array.from(bytes2), page);
+    return { rows: rows ?? [`RECORD ${page}  ${REC_TITLES[page - 1]}`.padEnd(40), "".padEnd(40)], section: sec, ok: !!rows };
+  }
+  const tab = (m === 1 ? prof.nameTables?.program : m === 2 ? prof.nameTables?.sample : null) ?? PAGE_TABLES[m];
+  if (!tab) {
+    const mt = (await s.peek(6389, 80, { ch })).data;
+    const txt = asText(Uint8Array.from(mt));
+    if (txt.includes("MASTER TUNING")) {
+      const f = (r) => r.replace(/[^\x20-\x7e]/g, " ").padEnd(40).slice(0, 40);
+      return { rows: [f(txt.slice(0, 40)), f(txt.slice(40, 80))], section: "MASTER TUNE", ok: true };
+    }
+  }
+  if (!tab) return { rows: [`${sec}`.padEnd(40), "page text not mapped for this section".padEnd(40)], section: sec, ok: false };
+  const [addr, len] = tab;
+  const cache = s.__pageAt ??= {}, last = cache[addr];
+  if (last != null) {
+    const from = Math.max(0, last - 160), win = [];
+    for (let off = 0; off < 512 && from + off < len; off += 256) win.push(...(await s.peek(addr + from + off, Math.min(256, len - from - off), { ch })).data);
+    const u2 = Uint8Array.from(win), a = findPageMarker(u2);
+    if (a >= 0 && u2.length - a > 100) {
+      cache[addr] = from + a;
+      return { rows: pageRows(currentPageText(u2, a)), section: sec, ok: true, mask: m, via: "window" };
+    }
+    const c = a < 0 ? findCursorPage(u2) : null;
+    if (c && u2.length - c.at > 100) {
+      cache[addr] = from + c.at;
+      return { rows: pageRows(c.text), section: sec, ok: true, mask: m, via: "window" };
+    }
+  }
+  const bytes = [];
+  let at = -1;
+  for (let off = 0; off < len; off += 256) {
+    bytes.push(...(await s.peek(addr + off, Math.min(256, len - off), { ch })).data);
+    at = findPageMarker(Uint8Array.from(bytes));
+    if (at >= 0 && bytes.length - at > 330) break;
+  }
+  if (at < 0) {
+    const cp = findCursorPage(Uint8Array.from(bytes));
+    if (cp) {
+      cache[addr] = cp.at;
+      return { rows: pageRows(cp.text), section: sec, ok: true, mask: m, via: "full" };
+    }
+  }
+  if (at < 0) {
+    const u2 = Uint8Array.from(bytes), hits = [];
+    for (let i = 0; i + 3 < u2.length && hits.length < 4; i++) if (u2[i] === 0 && u2[i + 1] >= 48 && u2[i + 1] <= 57 && u2[i + 2] >= 48 && u2[i + 2] <= 57) hits.push(i);
+    const hex2 = (a, n) => [...u2.subarray(a, a + n)].map((b) => b.toString(16).padStart(2, "0")).join(" ");
+    const debug = `section ${sec} (mask ${m.toString(16)}), table 0x${addr.toString(16)}, ${u2.length} bytes read; zero+digits at ${hits.length ? hits.map((h) => `${h}: ${hex2(h, 48)}`).join(" | ") : "none"}`;
+    return { rows: [`${sec}`.padEnd(40), "no current page found".padEnd(40)], section: sec, ok: false, debug };
+  }
+  const u = Uint8Array.from(bytes);
+  cache[addr] = at;
+  return { rows: pageRows(currentPageText(u, at)), section: sec, ok: true, mask: m, via: "full" };
+}
+var readUnitDisplayFast = (s, ch = 0, { assume = null } = {}) => readUnitDisplay(s, ch, { mask: assume });
+
+// src/unitdelete.js
+var sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+var trimName = (n) => String(n).trim();
+var pageOf = (rows) => {
+  const m = /^[→*.\s]*(\d\d)/.exec(rows[0] || "");
+  return m ? Number(m[1]) : null;
+};
+var flat = (rows) => rows.map((r) => r.trimEnd()).join(" | ");
+async function deleteOnUnit(s, { kind, name, count, ch = 0, rehearse = true, say = () => {
+}, gap = 450, read = readUnitDisplayFast, select = null }) {
+  const want = trimName(name);
+  const key = kind === "program" ? "EDIT_PROGRAM" : "EDIT_SAMPLE";
+  const section = kind === "program" ? "EDIT PROGRAM" : "EDIT SAMPLE";
+  let assume = null;
+  const show = async () => {
+    await sleep(gap / 2);
+    const r2 = await read(s, ch, { assume });
+    if (r2.miss && !s.__missSaid) {
+      s.__missSaid = true;
+      say(`fast read missed, buffer showed: ${r2.miss}`);
+    }
+    return r2;
+  };
+  const fail = (why, rows) => {
+    throw new Error(`${why}${rows ? ` (the sampler shows: ${flat(rows)})` : ""}. Nothing was deleted.`);
+  };
+  const has = (line) => {
+    const t = line.replace(/[\u2192*]/g, " ").trimEnd();
+    return t.endsWith(want) && (t.length === want.length || /[^A-Za-z0-9]/.test(t[t.length - want.length - 1]));
+  };
+  if (s.detectRom) {
+    const prof = await s.detectRom(ch);
+    if (!prof.nameTables) fail(`delete is not mapped for ROM ${prof.rom} yet`);
+  }
+  await s.pressKeys([key], { ch, gap });
+  let r = await show();
+  if (r.section !== section) fail(`the sampler did not go to ${section}`, r.rows);
+  assume = r.mask ?? null;
+  say(`${section} reached`);
+  for (let i = 0; i < 12 && pageOf(r.rows) !== 1; i++) {
+    await s.pressKeys(["PAGE_UP"], { ch, gap });
+    r = await show();
+  }
+  if (pageOf(r.rows) !== 1) fail("could not get to page 01", r.rows);
+  say(`page 01: ${flat(r.rows)}`);
+  if (!select && s.pokeVerified) select = (w) => pokeName(s, { kind, want: w, ch, say });
+  if (!has(r.rows[0])) {
+    if (!select) fail(`"${want}" is not the sample the sampler has selected, and the app cannot turn the knob yet. Turn the sampler's knob until the top line shows it, press ENT there, then try again, or use Find knob to teach the app`, r.rows);
+    await s.pressKeys(["CURSOR_RIGHT"], { ch, gap });
+    await select(want, r);
+    r = await show();
+    if (!has(r.rows[0])) fail(`could not select "${want}"`, r.rows);
+  } else {
+    await s.pressKeys(["CURSOR_RIGHT"], { ch, gap });
+    r = await show();
+  }
+  say(`"${want}" is on the top line`);
+  await s.pressKeys(["ENT"], { ch, gap });
+  r = await show();
+  if (!has(r.rows[0])) fail(`"${want}" is not on the top line after ENT`, r.rows);
+  await s.pressKeys(["CURSOR_RIGHT"], { ch, gap });
+  r = await show();
+  if (!has(r.rows[1])) fail(`the bottom line does not show "${want}"`, r.rows);
+  say(`both lines show "${want}" (read ${r.via ?? "full"}): ${flat(r.rows)}`);
+  if (rehearse) {
+    say("rehearsal: stopped before pressing - and ENT");
+    return { deleted: false, rehearsal: true, rows: r.rows };
+  }
+  await s.pressKeys(["OFF"], { ch, gap });
+  r = await show();
+  say(`after "-": ${flat(r.rows)}`);
+  await s.pressKeys(["ENT"], { ch, gap: gap + 300 });
+  r = await show();
+  say(`after ENT: ${flat(r.rows)}`);
+  return { deleted: true, rows: r.rows };
+}
+var FIELD_LEAD = "Select, Copy ";
+var NAME_GAP = 5;
+function findNameField(bytes) {
+  const lead = Array.from(FIELD_LEAD, (c) => c.charCodeAt(0));
+  for (let i = 0; i + lead.length + 10 <= bytes.length; i++) {
+    let ok = true;
+    for (let k = 0; k < lead.length; k++) if (bytes[i + k] !== lead[k]) {
+      ok = false;
+      break;
+    }
+    if (ok) return i + lead.length;
+  }
+  return -1;
+}
+async function pokeName(s, { kind, want, ch = 0, say = () => {
+} }) {
+  const prof = s.detectRom ? await s.detectRom(ch) : null;
+  const [addr, len] = prof?.nameTables?.[kind] ?? PAGE_TABLES[kind === "program" ? 1 : 2];
+  const bytes = [];
+  for (let off = 0; off < len; off += 256) {
+    bytes.push(...(await s.peek(addr + off, Math.min(256, len - off), { ch })).data);
+    const at2 = findNameField(bytes);
+    if (at2 >= 0 && bytes.length >= at2 + 10) break;
+  }
+  const at = findNameField(bytes);
+  if (at < 0) throw new Error("could not find the name field in the sampler's page text");
+  const name = [...Array(NAME_GAP).fill(32), ...Array.from(want.padEnd(10, " ").slice(0, 10), (c) => c.charCodeAt(0) & 127)];
+  const dump = async (label) => {
+    const d = (await s.peek(addr + at - 14, 48, { ch })).data;
+    say(`${label}: name field at 0x${(addr + at).toString(16)}; bytes from 14 before it: ${[...d].map((b) => b.toString(16).padStart(2, "0")).join(" ")} | "${String.fromCharCode(...[...d].map((b) => b >= 32 && b < 127 ? b : 46))}"`);
+  };
+  await dump("before poke");
+  say(`poking ${name.length} bytes: "${String.fromCharCode(...name)}" (5 spaces, then the name)`);
+  await s.pokeVerified(addr + at, name, { ch });
+  await dump("after poke");
+}
+
+// src/unitdirection.js
+var sleep2 = (ms) => new Promise((r) => setTimeout(r, ms));
+var pageOf2 = (rows) => {
+  const m = /^[→*.\s]*(\d\d)/.exec(rows[0] || "");
+  return m ? Number(m[1]) : null;
+};
+var flat2 = (rows) => rows.map((r) => r.trimEnd()).join(" | ");
+var nameOn = (line, want) => {
+  const t = line.replace(/[→*]/g, " ").trimEnd();
+  return t.endsWith(want) && (t.length === want.length || /[^A-Za-z0-9]/.test(t[t.length - want.length - 1]));
+};
+async function selectSampleOnUnit(s, { name, ch = 0, say = () => {
+}, gap = 450, read = readUnitDisplayFast, select = null }) {
+  const want = String(name).trim();
+  let assume = null;
+  const show = async () => {
+    await sleep2(gap / 2);
+    const r2 = await read(s, ch, { assume });
+    if (r2.miss && !s.__missSaid) {
+      s.__missSaid = true;
+      say(`fast read missed, buffer showed: ${r2.miss}`);
+    }
+    return r2;
+  };
+  const fail = (why, rows) => {
+    throw new Error(`${why}${rows ? ` (the sampler shows: ${flat2(rows)})` : ""}`);
+  };
+  await s.pressKeys(["EDIT_SAMPLE"], { ch, gap });
+  let r = await show();
+  if (r.section !== "EDIT SAMPLE") fail("the sampler did not go to EDIT SAMPLE", r.rows);
+  assume = r.mask ?? null;
+  for (let i = 0; i < 14 && pageOf2(r.rows) !== 1; i++) {
+    await s.pressKeys(["PAGE_UP"], { ch, gap });
+    r = await show();
+  }
+  if (pageOf2(r.rows) !== 1) fail("could not get to page 01", r.rows);
+  if (nameOn(r.rows[0], want)) {
+    say(`"${want}" is already the selected sample`);
+    return r;
+  }
+  if (!select && s.pokeVerified) select = (w) => pokeName(s, { kind: "sample", want: w, ch, say });
+  if (!select) fail(`"${want}" is not the selected sample and the app cannot change it`, r.rows);
+  await s.pressKeys(["CURSOR_RIGHT"], { ch, gap });
+  await select(want, r);
+  r = await show();
+  if (!nameOn(r.rows[0], want)) fail(`could not select "${want}"`, r.rows);
+  await s.pressKeys(["ENT"], { ch, gap });
+  r = await show();
+  if (!nameOn(r.rows[0], want)) fail(`"${want}" is not the selected sample after ENT`, r.rows);
+  say(`"${want}" is selected on the sampler`);
+  return r;
+}
+async function setDirectionOnUnit(s, { name, to, current = null, ch = 0, say = () => {
+}, gap = 450, read = readUnitDisplayFast, select = null }) {
+  if (to !== "N" && to !== "R") throw new Error("direction must be N or R");
+  if (current === to) {
+    say(`Time direction is already ${to === "R" ? "Reverse" : "Normal"}: nothing to do`);
+    return { changed: false };
+  }
+  const show = async () => {
+    await sleep2(gap / 2);
+    return read(s, ch);
+  };
+  const fail = (why, rows) => {
+    throw new Error(`${why}${rows ? ` (the sampler shows: ${flat2(rows)})` : ""}. The sample's audio may or may not have been reversed: re-read it before going on.`);
+  };
+  let r = await selectSampleOnUnit(s, { name, ch, say, gap, read, select });
+  for (let i = 0; i < 8 && pageOf2(r.rows) !== 5; i++) {
+    await s.pressKeys(["PAGE_DOWN"], { ch, gap });
+    r = await show();
+  }
+  if (pageOf2(r.rows) !== 5) fail("could not get to page 05 (Time direction)", r.rows);
+  say(`page 05: ${flat2(r.rows)}`);
+  const digit = to === "R" ? "2" : "1";
+  await s.pressKeys(["CURSOR_RIGHT"], { ch, gap });
+  r = await show();
+  say(`after CURSOR RIGHT: ${flat2(r.rows)}`);
+  let before = flat2(r.rows);
+  await s.pressKeys([digit], { ch, gap });
+  r = await show();
+  say(`after typing ${digit}: ${flat2(r.rows)}`);
+  if (pageOf2(r.rows) !== 5) fail(`left page 05 after typing ${digit}`, r.rows);
+  const shows = (rows) => new RegExp(`${digit}\\s*$`).test(rows[1].trimEnd()) || new RegExp(`\\)\\s*${digit}\\b`).test(rows[1]);
+  if (!shows(r.rows)) {
+    await s.pressKeys(["ENT"], { ch, gap });
+    r = await show();
+    say(`after ENT: ${flat2(r.rows)}`);
+  }
+  if (pageOf2(r.rows) !== 5 || !shows(r.rows)) fail(`the value did not become ${digit}`, r.rows);
+  await s.pressKeys(["PAGE_DOWN"], { ch, gap });
+  r = await show();
+  say(`after PAGE DOWN: ${flat2(r.rows)}`);
+  if (pageOf2(r.rows) === 5) fail("the page did not change", r.rows);
+  await sleep2(1500);
+  await s.pressKeys(["PAGE_UP"], { ch, gap });
+  r = await show();
+  say(`back on: ${flat2(r.rows)}`);
+  if (pageOf2(r.rows) !== 5) fail("did not come back to page 05", r.rows);
+  return { changed: true, rows: r.rows };
+}
+
 // src/protocol.js
 var BEX = 240;
 var EEX = 247;
@@ -1904,8 +2365,8 @@ function encodeFields(b, base, fields, obj) {
     for (let k = 0; k < bytes.length; k++) b[base + off + k] = bytes[k];
   }
 }
-var frame = (op, index = 0) => [BEX, AKAI_ID, 0, op, S900_ID, index & 127, index >> 7 & 127];
-var request = (op, index = 0) => Uint8Array.from([...frame(op, index), EEX]);
+var frame2 = (op, index = 0) => [BEX, AKAI_ID, 0, op, S900_ID, index & 127, index >> 7 & 127];
+var request = (op, index = 0) => Uint8Array.from([...frame2(op, index), EEX]);
 var requestSampleDump = (index) => Uint8Array.from([BEX, 126, SD.RSD, index & 127, index >> 7 & 127, EEX]);
 var handshake = (code) => Uint8Array.from([BEX, 126, code, EEX]);
 function akaiOp(b) {
@@ -1937,7 +2398,7 @@ function parseCatalog(b) {
 function encodeCatalog(programs, samples) {
   const entries = [...programs.map((p) => ["P", p]), ...samples.map((s) => ["S", s])];
   const arr = new Uint8Array(9 + entries.length * SIZE.CAT_ENTRY);
-  arr.set(frame(OP.DCAT, 0));
+  arr.set(frame2(OP.DCAT, 0));
   entries.forEach(([t, e], k) => {
     const i = 7 + k * SIZE.CAT_ENTRY;
     arr[i] = t.charCodeAt(0);
@@ -1981,7 +2442,7 @@ function decodeSampleParams(b) {
 }
 function encodeSampleParams(params, index, raw = null) {
   const b = raw ? Uint8Array.from(raw) : new Uint8Array(SIZE.SPRM);
-  b.set(frame(OP.SPRM, index));
+  b.set(frame2(OP.SPRM, index));
   if (!raw) {
     encodeFields(b, 0, SPRM_FIELDS, { mode: "O", waveform: "N", pitch: 960 });
   }
@@ -2110,7 +2571,7 @@ function encodeProgram(prog, index, raw = null) {
   const b = new Uint8Array(len);
   if (raw) b.set(raw.slice(0, Math.min(raw.length - 2, SIZE.PROG_HEADER + n * SIZE.KEYGROUP)));
   else if (prog.headerRaw) b.set(Uint8Array.from(prog.headerRaw).slice(0, SIZE.PROG_HEADER));
-  b.set(frame(OP.PRGM, index));
+  b.set(frame2(OP.PRGM, index));
   if (!raw && !prog.headerRaw) encodeFields(b, 0, PROG_FIELDS, { formatMarker: 255, midiProgramEnable: 255, posXfade: 0, keyTilt: 0 });
   encodeFields(b, 0, PROG_FIELDS, { ...prog, keygroupCount: n });
   kgs.forEach((kg2, k) => {
@@ -2150,7 +2611,7 @@ function decodeOverall(b) {
 }
 function encodeOverall(settings, raw) {
   const b = raw ? Uint8Array.from(raw) : new Uint8Array(SIZE.OVS);
-  b.set(frame(OP.OVS, 0));
+  b.set(frame2(OP.OVS, 0));
   const s = { ...settings };
   if (s.baud !== void 0) s.baudDiv10 = Math.round(s.baud / 10);
   encodeFields(b, 0, OVS_FIELDS, s);
@@ -3136,8 +3597,11 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
     if (ghost) wave(ghost, "#4a4e57");
     wave(shown, css("--accent"));
     const mark = (i, colour, label, top) => {
-      const x = xOf(i);
+      let x = xOf(i);
       if (x < -2 || x > W + 2) return;
+      const edge = x > W - 48;
+      x = Math.min(x, W - 1);
+      g.save();
       g.strokeStyle = colour;
       g.fillStyle = colour;
       g.lineWidth = 1.5;
@@ -3147,7 +3611,9 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
       g.stroke();
       g.lineWidth = 1;
       g.font = "11px sans-serif";
-      g.fillText(label, x + 4, top);
+      if (edge) g.textAlign = "right";
+      g.fillText(label, edge ? x - 4 : x + 4, top);
+      g.restore();
     };
     for (const o of state.overlay) {
       if (o.off || !o.lock || o.end == null) continue;
@@ -3227,7 +3693,7 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
       drawFade(xOf(p.start), xOf(p.start + state.fade.in), "in", state.fade.in > 0);
     }
     mark(p.start, css("--good"), "start", 12);
-    mark(p.end, css("--bad"), "end", 12);
+    mark(p.end, css("--bad"), "end", H - 8);
     if (p.loopLength >= MIN_LOOP && !isBreak()) mark(loopStartOf(p), css("--tx"), "loop", 26);
     {
       const pos = state.play ? playPosition() : state.ext?.();
@@ -3259,6 +3725,7 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
   const fld = {
     name: $3("edName"),
     mode: $3("edMode"),
+    dir: $3("edDir"),
     start: $3("edStart"),
     end: $3("edEnd"),
     loopLen: $3("edLoopLen"),
@@ -3293,6 +3760,7 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
     const p = state.ed.params;
     fld.name.value = p.name.trim();
     fld.mode.value = p.mode;
+    fld.dir.value = p.waveform === "R" ? "R" : "N";
     fld.start.value = p.start;
     fld.end.value = p.end;
     fld.loopLen.value = p.loopLength;
@@ -3346,6 +3814,7 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
       p.mode = fld.mode.value;
       if (p.mode !== "O" && p.loopLength < MIN_LOOP) p.loopLength = Math.min(p.end, Math.max(MIN_LOOP, Math.round(p.end / 4)));
     }
+    if (which === "dir") return reverseOnUnit(fld.dir.value);
     if (which === "start") p.start = num(fld.start);
     if (which === "end") {
       const ls = loopStartOf(p);
@@ -3365,6 +3834,30 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
   fld.pitch.addEventListener("input", () => {
     if (fld.pitch.value !== "" && Number.isFinite(Number(fld.pitch.value))) paramFromInputs("pitch");
   });
+  async function reverseOnUnit(to) {
+    const label = () => (state.raw ? decodeSampleParams(state.raw).waveform : state.ed.params.waveform) === "R" ? "R" : "N";
+    const back = () => {
+      fld.dir.value = label();
+    };
+    if (!app2.session || !state.ed || state.index == null || isBreak()) {
+      back();
+      return log2("error", "Direction needs the sampler connected, with this sample loaded from it");
+    }
+    if (dirtyAudio()) {
+      back();
+      return log2("error", "send or discard the audio edits first: Direction reverses the sample on the sampler itself");
+    }
+    const name = state.ed.params.name.trim(), index = state.index;
+    await withBusy2(`Setting Time direction on the sampler for ${name}`, async (s) => {
+      try {
+        const r = await setDirectionOnUnit(s, { name, to, current: label(), ch: app2.basicKnown && !app2.omni ? app2.basic : 0, say: (t) => log2("info", t) });
+        if (r.changed) log2("ok", `the sampler's Time direction is now ${to === "R" ? "Reverse" : "Normal"} for ${name}; reading the sample back`);
+      } catch (e) {
+        log2("error", `Direction on the sampler: ${e.message}`);
+      }
+    });
+    await load(index);
+  }
   function scheduleApply() {
     if (!$3("edAuto").checked || !app2.session || dirtyAudio() || isBreak()) return;
     clearTimeout(state.applyTimer);
@@ -3381,11 +3874,13 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
         end: p.end,
         loopLength: p.loopLength,
         pitch: p.pitch,
-        loudness: p.loudness ?? 0
+        loudness: p.loudness ?? 0,
+        waveform: (state.raw ? decodeSampleParams(state.raw).waveform : p.waveform) === "R" ? "R" : "N"
+        // the unit's own label: it changes only through the sampler's Time direction
       }, state.index, state.raw);
       await app2.session.putMessage(msg, `sample params #${state.index} "${p.name.trim()}"`);
       state.raw = msg;
-      log2(quiet ? "info" : "ok", `parameters sent to sample ${state.index}: start ${p.start}, end ${p.end}${p.loopLength ? `, loop ${loopStartOf(p)}\u2013${p.end}` : ", no loop"}, ${p.mode === "O" ? "one-shot" : p.mode === "L" ? "looping" : "alternating"}`);
+      log2(quiet ? "info" : "ok", `parameters sent to sample ${state.index}: start ${p.start}, end ${p.end}${p.loopLength ? `, loop ${loopStartOf(p)}\u2013${p.end}` : ", no loop"}, ${p.waveform === "R" ? "reverse, " : ""}${p.mode === "O" ? "one-shot" : p.mode === "L" ? "looping" : "alternating"}`);
     } catch (e) {
       if (/busy/.test(e.message)) {
         setTimeout(() => applyParams(quiet), 400);
@@ -3405,6 +3900,7 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
     }, 800);
   }
   async function load(index) {
+    state.aud = null;
     clearTimeout(state.applyTimer);
     stopPreview();
     const prev = state.ed ? { ed: state.ed, baseSamples: state.baseSamples, history: state.history, index: state.index, raw: state.raw, loadedParams: state.loadedParams } : null;
@@ -3768,6 +4264,7 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
   };
   $3("edSendAudio").onclick = () => (app2.withSampleSend ?? withBusy2)("Sending edited sample", async (s) => {
     const conv = toConverted(state.ed);
+    state.aud = null;
     const idx = await s.sendSample(conv, showProgress2);
     await refreshCatalog2();
     if (idx >= 0) {
@@ -3785,7 +4282,8 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
   });
   const AUD_NAME = "AUDITION";
   const AUD_PROG = 127;
-  const sleep4 = (ms) => new Promise((r) => setTimeout(r, ms));
+  let audFlip = 0;
+  const sleep6 = (ms) => new Promise((r) => setTimeout(r, ms));
   const midiOk = () => app2.mode === "midi" && !!app2.session && !!state.ed;
   let held = null;
   window.addEventListener("s950:audition-stale", () => {
@@ -3793,23 +4291,25 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
   });
   async function ensureAuditionProgram(sample) {
     const s = app2.session;
-    if (state.aud && state.aud.sample === sample && state.aud.session === s) return state.aud;
+    if (state.aud && state.aud.sample === sample && state.aud.index === state.index && state.aud.session === s) return state.aud;
+    audFlip ^= 1;
+    const prog = AUD_PROG - audFlip;
     const cat = await s.getCatalog();
     const existing = cat.programs.find((pr) => pr.name === AUD_NAME);
     const index = existing ? existing.index : cat.programs.length;
     const msg = encodeProgram({
       name: AUD_NAME,
-      midiProgram: AUD_PROG,
+      midiProgram: prog,
       posXfade: 0,
       keygroups: [{ lowKey: 0, highKey: 127, softName: sample, softTranspose: 0, flags: 4 }]
     }, index);
     await s.putMessage(msg, `audition program "${AUD_NAME}" -> ${sample}`);
     const o = await s.getOverall();
     const ch = (o.basicChannel ?? 0) & 15;
-    await app2.transport.write(Uint8Array.of(192 | ch, AUD_PROG));
-    await sleep4(150);
-    state.aud = { sample, session: s, ch };
-    log2("info", `audition program ready: "${sample}" on MIDI channel ${ch + 1}`);
+    await app2.transport.write(Uint8Array.of(192 | ch, prog));
+    await sleep6(150);
+    state.aud = { sample, index: state.index, session: s, ch };
+    log2("info", `audition program ready: "${sample}" on MIDI channel ${ch + 1}, program ${prog + 1}`);
     refreshCatalog2();
     return state.aud;
   }
@@ -4104,146 +4604,6 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
   return api;
 }
 
-// src/service.js
-var SVC = { POKE: 12, CALL: 13, PEEK: 14 };
-var ROM_VERSION_TEXT = 40882;
-var PROFILES = {
-  B: { rom: "V1.2B", table: 32630, keyBuf: 46439, latch: 46444, mask: 46490, lcd1: 43750, lcd2: 44014, playScroll: 40676, pageVar: 46614, pageText: 16694, pageNameField: 16744 },
-  A: { rom: "V1.0A / V1.2A", table: 32266, keyBuf: 46075, latch: 46080, mask: 46114, lcd1: 43386, lcd2: 43650, playScroll: 40312, pageVar: 46238, pageText: 16356, pageNameField: 16406 }
-};
-var KEYS = {
-  PLAY: 144,
-  RECORD: 145,
-  EDIT_SAMPLE: 146,
-  EDIT_PROGRAM: 147,
-  DISK: 148,
-  MIDI: 149,
-  UTILITY: 150,
-  MASTER_TUNE: 151,
-  CURSOR_LEFT: 8,
-  CURSOR_RIGHT: 9,
-  PAGE_DOWN: 16,
-  PAGE_UP: 17,
-  ENT: 13,
-  ON: 43,
-  OFF: 45,
-  LETTER: 10,
-  SPACE: 32,
-  PB: 15,
-  ...Object.fromEntries("0123456789".split("").map((d) => [d, 48 + +d]))
-};
-var SECTIONS = ["EDIT PROGRAM", "EDIT SAMPLE", "RECORD", "PLAY", "MIDI", "UTILITY", "DISK"];
-var encode = (raw) => raw.flatMap((b) => [b & 127, b >> 7 & 1]);
-var xorAll = (a) => a.reduce((x, v) => x ^ v, 0);
-function frame2(op, raw, ch = 0) {
-  const enc = encode(raw);
-  return [240, 71, ch & 127, op, 64, 0, 0, ...enc, xorAll(enc), 247];
-}
-var framePeek = (addr, len, ch = 0) => frame2(SVC.PEEK, [addr & 255, addr >> 8, len & 255, len >> 8], ch);
-var framePoke = (addr, data, ch = 0) => frame2(SVC.POKE, [addr & 255, addr >> 8, 0, 0, ...data], ch);
-function decodeReply(m) {
-  const a = [...m];
-  if (a[0] !== 240 || a[1] !== 71 || a[3] !== SVC.POKE || a.at(-1) !== 247) throw new Error("not a PEEK reply");
-  const body = a.slice(7, -2);
-  if (body.length % 2) throw new Error("PEEK reply has an odd length");
-  if (xorAll(body) !== a.at(-2)) throw new Error("bad checksum on PEEK reply");
-  const vals = [];
-  for (let i = 0; i < body.length; i += 2) vals.push(body[i] | body[i + 1] << 7);
-  const addr = vals[0] | vals[1] << 8, len = vals[2] | vals[3] << 8;
-  return { addr, len, data: Uint8Array.from(vals.slice(4, 4 + len)) };
-}
-var asText = (bytes) => String.fromCharCode(...bytes.map((b) => b >= 32 && b < 127 ? b : 46));
-var sectionName = (mask) => mask === 255 ? "none" : SECTIONS.filter((_, i) => mask & 1 << i).join(" + ") || `0x${mask.toString(16)}`;
-function recordSetupSteps({ bw, recMs }, { start = 3 } = {}) {
-  const digits = (n, w) => String(Math.round(n)).padStart(w, "0").split("");
-  const tens = Math.min(99999, Math.ceil(recMs / 10));
-  return [
-    { page: 4, keys: [...digits(bw, 5), "ENT"] },
-    { page: 5, keys: [...digits(tens, 5), "ENT"] },
-    { page: 7, keys: [String(start)] }
-    // goes on to page 8, the level page
-  ];
-}
-var recPageFromVar = (v) => (v - 68 >> 1) + 1;
-var nameBytes = (name) => Array.from(String(name).toUpperCase().padEnd(10, " ").slice(0, 10), (c) => c.charCodeAt(0) & 127);
-var PAGE_TEXT_LEN = 700;
-function parseRecordSettings(text) {
-  const bw = /\(\s*3000 to\s*(\d+)\)\s+(\d+)\s*Hz/.exec(text);
-  const tm = /\(\s*250 to ( *)(\d+)\)\s+(\d+)\s*mS/.exec(text);
-  return { bandwidth: bw ? +bw[2] : null, maxBandwidth: bw ? +bw[1] : null, timeMs: tm ? +tm[3] : null, maxTimeMs: tm ? +tm[2] : null, timeWidth: tm ? tm[1].length + tm[2].length : null };
-}
-var PAGE_TABLES = { 1: [20861, 2300], 2: [25232, 6600], 16: [4893, 520], 32: [6587, 480], 64: [7928, 2400] };
-var isDigit = (c) => c >= 48 && c <= 57;
-var isPrintable = (c) => c >= 32 && c <= 126;
-function findPageMarker(u, need = 34) {
-  for (let i = 0; i + 40 < u.length; i++) {
-    if (u[i] !== 0 || !isDigit(u[i + 1]) || !isDigit(u[i + 2])) continue;
-    let ok = 0;
-    for (let k = 3; k < 40; k++) if (isPrintable(u[i + k])) ok++;
-    if (ok >= need) return i;
-  }
-  for (let i = 0; i + 40 < u.length; i++) {
-    if (u[i] === 42 || isPrintable(u[i]) || !isDigit(u[i + 1]) || !isDigit(u[i + 2]) || isDigit(u[i + 3])) continue;
-    let ok = 0;
-    for (let k = 3; k < 40; k++) if (isPrintable(u[i + k])) ok++;
-    if (ok >= need) return i;
-  }
-  return -1;
-}
-function findCursorPage(u) {
-  const starts = [];
-  for (let i = 0; i + 40 < u.length; i++) {
-    if (u[i] !== 42 || !isDigit(u[i + 1]) || !isDigit(u[i + 2]) || isDigit(u[i + 3])) continue;
-    let ok = 0;
-    for (let k = 3; k < 40; k++) if (isPrintable(u[i + k])) ok++;
-    if (ok >= 30) starts.push(i);
-  }
-  for (let n = 0; n < starts.length; n++) {
-    const a = starts[n], b = Math.min(starts[n + 1] ?? a + 80, a + 90);
-    for (let j = a + 4; j < b; j++) {
-      if (u[j] === 0 && isPrintable(u[j - 1]) && isPrintable(u[j + 1])) {
-        const t = [...u.subarray(a, b)].map((c, k) => a + k === j ? "\u2192" : isPrintable(c) ? String.fromCharCode(c) : ".").join("");
-        return { at: a, text: t };
-      }
-    }
-  }
-  return null;
-}
-function currentPageText(u, at) {
-  let end = at + 1;
-  while (end + 3 < u.length && !(u[end] === 42 && isDigit(u[end + 1]) && isDigit(u[end + 2]) && !isDigit(u[end + 3]))) end++;
-  if (end + 3 >= u.length) end = Math.min(u.length, at + 81);
-  return "\u2192" + asText(u.subarray(at + 1, end)).replace(/[^\x20-\x7e]/g, ".");
-}
-function pageRows(text) {
-  return [text.slice(0, 40).padEnd(40), text.slice(40, 80).padEnd(40)];
-}
-var REC_TITLE_TEXT = ["Name of sample to be recorded", "Name of program for monitoring", "AUDIO SOURCE:", "Audio bandwidth", "Recording time", "Pitch of sound being recorded", "START WITH", "Knob sets trig level"];
-var REC_SHIFT = [5, 5, 0, 1, 1, 1, 0, 0];
-var REC_LEVEL_ROWS = ["\u2588nob sets trig level. ENT when ready".padEnd(40), (" ".repeat(21) + "T").padEnd(34) + ".....".padEnd(6)];
-var REC_REPLAY_ROWS = [(" ".repeat(9) + "Press ENT to replay \u2588").padEnd(40), "".padEnd(40)];
-function recordPageRows(table, page) {
-  const s = asText(table);
-  const i = s.indexOf(REC_TITLE_TEXT[page - 1]);
-  if (i < 0) return null;
-  const rows = pageRows(s.slice(i, i + 80).replace(/[^\x20-\x7e]/g, " "));
-  const shift = REC_SHIFT[page - 1] ?? 0;
-  return rows.map((r) => (" ".repeat(shift) + r.trimEnd()).slice(0, 40).padEnd(40));
-}
-var REC_TITLES = ["Sample name", "Monitor program", "Audio source", "Audio bandwidth", "Recording time", "Pitch of sound", "START WITH", "Level (knob sets trig)"];
-function singleProgramRows(strip1, strip2) {
-  const clean = (u) => asText(u).replace(/[^\x20-\x7e]/g, " ");
-  const t1 = clean(strip1), t2 = clean(strip2).trim();
-  if (!t1.startsWith("PROGRAMS.") || !/^\d+$/.test(t2)) return null;
-  const name = t1.slice(30, 40).trim();
-  if (!name || t1.slice(9, 30).trim() || t1.slice(40).trim()) return null;
-  return [(" ".repeat(13) + name).padEnd(40).slice(0, 40), " ".repeat(40)];
-}
-function playWindow(strip1, strip2, offset) {
-  const cut = (u) => asText(u).replace(/[^\x20-\x7e]/g, " ").slice(offset, offset + 40).padEnd(40);
-  return [cut(strip1), cut(strip2)];
-}
-
 // src/recordui.js
 var clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 var BW_MIN = 3e3;
@@ -4316,6 +4676,10 @@ function initRecordGuide({ app: app2, $: $3, log: log2, withBusy: withBusy2, ref
     if (!seq) $3("recSeq").hidden = true;
     panel.scrollIntoView({ block: "nearest" });
   }
+  $3("recClose").onclick = () => {
+    $3("recStop")?.click();
+    panel.hidden = true;
+  };
   async function outputs() {
     const sel = $3("recOut");
     sel.innerHTML = '<option value="">Default output</option>';
@@ -4472,7 +4836,7 @@ function initRecordGuide({ app: app2, $: $3, log: log2, withBusy: withBusy2, ref
     return okName;
   };
   $3("recCheck").onclick = () => withBusy2("Checking recording", doCheck);
-  const sleep4 = (ms) => new Promise((r) => setTimeout(r, ms));
+  const sleep6 = (ms) => new Promise((r) => setTimeout(r, ms));
   const seqSay = (m) => {
     $3("recSeqStatus").textContent = m;
     log2("info", m);
@@ -4524,7 +4888,7 @@ function initRecordGuide({ app: app2, $: $3, log: log2, withBusy: withBusy2, ref
         }
         for (let c = wait; c > 0 && !seq.stop; c--) {
           seqSay(`press ENT on the sampler now: playing in ${c} s`);
-          await sleep4(1e3);
+          await sleep6(1e3);
         }
         if (seq.stop) break;
         const ended = new Promise((r) => {
@@ -4534,12 +4898,12 @@ function initRecordGuide({ app: app2, $: $3, log: log2, withBusy: withBusy2, ref
         seqSay(`recording "${q.name.trim()}"`);
         await ended;
         onEnd = null;
-        await sleep4(Math.max(0, plan.recMs - plan.ms) + 800);
+        await sleep6(Math.max(0, plan.recMs - plan.ms) + 800);
         let back = false;
         seqSay("waiting for the sampler to finish and come back to START WITH");
         for (let k = 0; k < 40 && !back && !seq.stop; k++) {
           back = await app2.session.ping(1500) === true;
-          if (!back) await sleep4(1e3);
+          if (!back) await sleep6(1e3);
         }
         if (!back) {
           backOk = false;
@@ -4593,70 +4957,6 @@ function initRecordGuide({ app: app2, $: $3, log: log2, withBusy: withBusy2, ref
   };
   outputs();
   return { show };
-}
-
-// src/mirror.js
-async function readUnitDisplay(s, ch = 0) {
-  const prof = await s.detectRom(ch);
-  if (!prof.playScroll || !prof.pageText) return { rows: ["UNIT DISPLAY NOT MAPPED", `for ROM ${prof.rom}`.padEnd(40)], ok: false };
-  const m = await s.sectionMask(ch);
-  const sec = sectionName(m);
-  if (m === 8) {
-    const a = await s.peek(prof.lcd1, 256, { ch }), b = await s.peek(prof.lcd2, 256, { ch });
-    const off = (await s.peek(prof.playScroll, 1, { ch })).data[0];
-    const rows = off === 0 && singleProgramRows(a.data, b.data) || playWindow(a.data, b.data, off);
-    if (!/[A-Za-z0-9]/.test(rows.join(""))) {
-      const mt = asText(Uint8Array.from((await s.peek(6389, 80, { ch })).data));
-      if (mt.includes("MASTER TUNING")) return { rows: [mt.slice(0, 40), mt.slice(40, 80).replace("+", "\u2588")], section: "MASTER TUNE", ok: true };
-    }
-    const hx = (u2) => [...u2.subarray(0, 120)].map((b2) => b2.toString(16).padStart(2, "0")).join(" ");
-    const debug = /PROGRAMS\./.test(rows.join("")) && !/Scroll with knob/.test(rows.join("")) ? `PLAY scroll ${off}; strip1 ${hx(Uint8Array.from(a.data))} | strip2 ${hx(Uint8Array.from(b.data))}` : void 0;
-    return { rows, section: sec, ok: true, debug };
-  }
-  if (m === 4) {
-    let page;
-    try {
-      page = await s.recPage(ch);
-    } catch {
-      return { rows: REC_LEVEL_ROWS, section: sec, ok: false };
-    }
-    if (page >= 8) return { rows: REC_LEVEL_ROWS, section: sec, ok: true };
-    const bytes2 = [];
-    for (let off = 0; off < 1600; off += 256) bytes2.push(...(await s.peek(prof.pageText + off, 256, { ch })).data);
-    const rows = recordPageRows(Uint8Array.from(bytes2), page);
-    return { rows: rows ?? [`RECORD ${page}  ${REC_TITLES[page - 1]}`.padEnd(40), "".padEnd(40)], section: sec, ok: !!rows };
-  }
-  const tab = PAGE_TABLES[m];
-  if (!tab) {
-    const mt = (await s.peek(6389, 80, { ch })).data;
-    const txt = asText(Uint8Array.from(mt));
-    if (txt.includes("MASTER TUNING")) {
-      const f = (r) => r.replace(/[^\x20-\x7e]/g, " ").padEnd(40).slice(0, 40);
-      return { rows: [f(txt.slice(0, 40)), f(txt.slice(40, 80))], section: "MASTER TUNE", ok: true };
-    }
-  }
-  if (!tab) return { rows: [`${sec}`.padEnd(40), "page text not mapped for this section".padEnd(40)], section: sec, ok: false };
-  const [addr, len] = tab;
-  const bytes = [];
-  let at = -1;
-  for (let off = 0; off < len; off += 256) {
-    bytes.push(...(await s.peek(addr + off, Math.min(256, len - off), { ch })).data);
-    at = findPageMarker(Uint8Array.from(bytes));
-    if (at >= 0 && bytes.length - at > 330) break;
-  }
-  if (at < 0) {
-    const cp = findCursorPage(Uint8Array.from(bytes));
-    if (cp) return { rows: pageRows(cp.text), section: sec, ok: true };
-  }
-  if (at < 0) {
-    const u2 = Uint8Array.from(bytes), hits = [];
-    for (let i = 0; i + 3 < u2.length && hits.length < 4; i++) if (u2[i] === 0 && u2[i + 1] >= 48 && u2[i + 1] <= 57 && u2[i + 2] >= 48 && u2[i + 2] <= 57) hits.push(i);
-    const hex2 = (a, n) => [...u2.subarray(a, a + n)].map((b) => b.toString(16).padStart(2, "0")).join(" ");
-    const debug = `section ${sec} (mask ${m.toString(16)}), table 0x${addr.toString(16)}, ${u2.length} bytes read; zero+digits at ${hits.length ? hits.map((h) => `${h}: ${hex2(h, 48)}`).join(" | ") : "none"}`;
-    return { rows: [`${sec}`.padEnd(40), "no current page found".padEnd(40)], section: sec, ok: false, debug };
-  }
-  const u = Uint8Array.from(bytes);
-  return { rows: pageRows(currentPageText(u, at)), section: sec, ok: true };
 }
 
 // src/progbuild.js
@@ -5896,7 +6196,7 @@ function initMangle({ app: app2, $: $3, log: log2, withBusy: withBusy2, refreshC
   $3("mgBase").addEventListener("input", () => {
     $3("mgBase").dataset.touched = "1";
   });
-  const sleep4 = (ms) => new Promise((r) => setTimeout(r, ms));
+  const sleep6 = (ms) => new Promise((r) => setTimeout(r, ms));
   const fmtSec = (words, rate) => `${(words / rate).toFixed(2)} s`;
   function fitVariant(e, src, bpm, mode, grainMs, toRate) {
     const R = stretchRatio(src, bpm), keep = Number($3("mgKeep").value) / 100, r1 = R ** (1 - keep), r2 = R / r1;
@@ -5951,7 +6251,7 @@ function initMangle({ app: app2, $: $3, log: log2, withBusy: withBusy2, refreshC
     state.busy = true;
     $3("mgMake").disabled = true;
     $3("mgStatus").textContent = "working\u2026";
-    await sleep4(20);
+    await sleep6(20);
     try {
       sl.carry = sl.cuts.length ? snapshotSlices() : null;
       if (fitLive()) {
@@ -5983,7 +6283,7 @@ function initMangle({ app: app2, $: $3, log: log2, withBusy: withBusy2, refreshC
     state.busy = true;
     $3("tsMake").disabled = true;
     $3("tsStatus").textContent = "working\u2026";
-    await sleep4(20);
+    await sleep6(20);
     try {
       const v = timestretchEdit(e, pct, opts);
       v.params.name = e.params.name;
@@ -7381,7 +7681,7 @@ function sessionLog(dir, bytes, text) {
 }
 
 // src/session.js
-var sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+var sleep3 = (ms) => new Promise((r) => setTimeout(r, ms));
 var TimeoutError = class extends Error {
   constructor(msg) {
     super(msg);
@@ -7417,7 +7717,7 @@ var S950Session = class {
   }
   async send(bytes, { delay = true, note } = {}) {
     if (!(bytes instanceof Uint8Array)) bytes = Uint8Array.from(bytes);
-    if (delay) await sleep(this.delayMs);
+    if (delay) await sleep3(this.delayMs);
     this.flushInput();
     this.log("tx", bytes, note ?? describe(bytes));
     await this.t.write(bytes);
@@ -7541,7 +7841,7 @@ var S950Session = class {
   putMessage(bytes, note) {
     return this.#exclusive(async () => {
       await this.send(bytes, { note });
-      await sleep(this.programDelayMs);
+      await sleep3(this.programDelayMs);
     });
   }
   // Flip the sampler's control source (MIDI page 5). to: 'RS232' | 'MIDI'.
@@ -7645,8 +7945,8 @@ var S950Session = class {
     const prof = await this.detectRom(ch);
     if (!prof.pageVar) throw new Error("the record page variable is not known for this ROM");
     const v = (await this.peek(prof.pageVar, 1, { ch })).data[0];
-    const n = recPageFromVar(v);
-    if (n < 1 || n > 8 || (v - 68) % 2) throw new Error(`unexpected record page value 0x${v.toString(16)}: is the sampler on the record pages?`);
+    const base = prof.pageBase ?? 68, n = recPageFromVar(v, base);
+    if (n < 1 || n > 8 || (v - base) % 2) throw new Error(`unexpected record page value 0x${v.toString(16)}: is the sampler on the record pages?`);
     return n;
   }
   // Step to record page `target` with PAGE_UP / PAGE_DOWN, checking the page variable after each press.
@@ -7691,7 +7991,7 @@ var S950Session = class {
       let ok = false;
       try {
         await this.send(request(OP.SECRE));
-        await sleep(this.delayMs);
+        await sleep3(this.delayMs);
         await this.send(requestSampleDump(index));
         const hb = await this.readCount(SIZE.SAMPLE_HEADER, "sample header");
         const header = decodeSampleHeader(hb);
@@ -7714,7 +8014,7 @@ var S950Session = class {
           block++;
           onProgress(got, total);
         }
-        await sleep(50);
+        await sleep3(50);
         this.flushInput();
         ok = true;
         return { params, header, samples: out, bits };
@@ -7754,7 +8054,7 @@ var S950Session = class {
       let aborted = false;
       try {
         await this.send(request(OP.SECRE));
-        await sleep(this.delayMs);
+        await sleep3(this.delayMs);
         await this.send(encodeSampleHeader({
           index,
           bits,
@@ -7778,7 +8078,7 @@ var S950Session = class {
               sent = true;
             } catch (e) {
               this.log("error", null, e.message);
-              await sleep(this.delayMs);
+              await sleep3(this.delayMs);
             }
           }
           if (!sent) {
@@ -7791,7 +8091,7 @@ var S950Session = class {
         this.log("tx", Uint8Array.of(EEX), "end of dump");
         await this.t.write(Uint8Array.of(EEX));
         if (aborted) throw new Error("sample send failed; parameters not written");
-        await sleep(this.programDelayMs);
+        await sleep3(this.programDelayMs);
         const cat2 = await this.#catalog();
         let target;
         if (existing) {
@@ -7808,13 +8108,13 @@ var S950Session = class {
           }
         }
         await this.send(encodeSampleParams(params, target), { note: `SPRM #${target} "${name}"` });
-        await sleep(this.programDelayMs);
+        await sleep3(this.programDelayMs);
         try {
           const back = await this.#getSampleParams(target);
           if (back.mode !== params.mode) {
             this.log("error", null, `"${name}" came back as mode ${back.mode}, not ${params.mode}: sending its parameters again`);
             await this.send(encodeSampleParams(params, target), { note: `SPRM #${target} "${name}" (again)` });
-            await sleep(this.programDelayMs);
+            await sleep3(this.programDelayMs);
           }
         } catch {
         }
@@ -8173,7 +8473,7 @@ var VirtualS950 = class {
 var TEST_NAME = "AUDITION";
 var SIZES = [1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64];
 var programBytes = (n) => SIZE.PROG_HEADER + n * SIZE.KEYGROUP + 2;
-var sleep2 = (ms) => new Promise((r) => setTimeout(r, ms));
+var sleep4 = (ms) => new Promise((r) => setTimeout(r, ms));
 var testKeygroups = (n) => Array.from({ length: n }, (_, i) => ({
   lowKey: 36 + i,
   highKey: 36 + i,
@@ -8208,12 +8508,12 @@ async function learnMidiRoute(session, { log: log2 = () => {
     log2("info", `testing ${n} keygroup${n > 1 ? "s" : ""} (${programBytes(n)} bytes)`);
     let ok = await trial(session, index, n);
     if (!ok) {
-      await sleep2(800);
+      await sleep4(800);
       ok = await trial(session, index, n);
     }
     results.push({ n, bytes: programBytes(n), ok });
     if (!ok) {
-      await sleep2(800);
+      await sleep4(800);
       try {
         await session.getCatalog();
       } catch {
@@ -9745,16 +10045,16 @@ function renderCatalog() {
       }
       const acts = el("span", "acts");
       for (const [glyph, title, fn] of actions) {
-        const b = el("button", "act", glyph);
+        const b = el("button", glyph === "\u2715" ? "act delact" : "act", glyph);
         b.title = title;
-        b.onclick = () => fn(it);
+        b.onclick = (ev) => fn(it, ev);
         acts.append(b);
       }
       li.append(acts);
       listEl.append(li);
     }
   };
-  fill($2("progList"), programs, [["\u270E", "Load into the builder", loadProgramIntoBuilder], ["\u25C9", "Make this the active program on the sampler (MIDI program change, so it needs MIDI; the sampler must have program change switched on)", selectProgramOnUnit]], "no programs", (it) => it.index + 1, (it) => it.midiProgram == null ? "" : `(${it.midiProgram + 1})`);
+  fill($2("progList"), programs, [["\u270E", "Load into the builder", loadProgramIntoBuilder], ["\u25C9", "Make this the active program on the sampler (MIDI program change, so it needs MIDI; the sampler must have program change switched on)", selectProgramOnUnit]].concat(programs.length > 1 ? [["\u2715", "Delete from the sampler (Shift-click to rehearse: nothing is deleted)", (it, ev) => deleteItem("program", it, ev)]] : []), "no programs", (it) => it.index + 1, (it) => it.midiProgram == null ? "" : `(${it.midiProgram + 1})`);
   {
     const count = /* @__PURE__ */ new Map();
     for (const p of programs) if (p.midiProgram != null) count.set(p.midiProgram, (count.get(p.midiProgram) || 0) + 1);
@@ -9766,7 +10066,7 @@ function renderCatalog() {
       }
     });
   }
-  fill($2("sampList"), samples, [["\u270E", "Edit this sample", (it) => app.editor?.open(it)], ["\u2B73", "Fetch to computer as WAV", fetchSampleToWav]], "no samples");
+  fill($2("sampList"), samples, [["\u270E", "Edit this sample", (it) => app.editor?.open(it)], ["\u2B73", "Fetch to computer as WAV", fetchSampleToWav], ["\u2715", "Delete from the sampler (Shift-click to rehearse: nothing is deleted)", (it, ev) => deleteItem("sample", it, ev)]], "no samples");
   app.editor?.refresh();
   {
     const pm = $2("progMidi");
@@ -9819,6 +10119,39 @@ function download(blob, name) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2e3);
 }
+$2("delAllow").onchange = () => document.body.classList.toggle("deleteOn", $2("delAllow").checked);
+async function deleteItem(kind, it, ev) {
+  const rehearse = !!ev?.shiftKey;
+  const what = `${kind} "${it.name.trim()}"`;
+  const list = app.catalog[kind === "sample" ? "samples" : "programs"];
+  const msg = rehearse ? `Rehearse deleting ${what}? The app will press the sampler's keys up to the last step and stop. Nothing is deleted.` : `Delete ${what} from the sampler?
+
+This cannot be undone. Anything you have not saved to disk or backed up is lost.`;
+  if (!confirm(msg)) return;
+  if (!rehearse && list.filter((x) => x.name.trim() === it.name.trim()).length > 1) return log("error", `there is more than one ${kind} called "${it.name.trim()}": rename one first so the right one is deleted`);
+  const before = list.length;
+  const trail = [];
+  try {
+    const ch = app.basicKnown && !app.omni ? app.basic : 0;
+    let res;
+    const t0 = performance.now();
+    await withBusy(rehearse ? "Rehearsing delete" : `Deleting ${kind}`, async (s) => {
+      res = await deleteOnUnit(s, { kind, name: it.name, count: before, ch, rehearse, gap: 250, say: (m) => trail.push(`${((performance.now() - t0) / 1e3).toFixed(1)}s ${String(m).slice(0, 70)}`) });
+    });
+    if (!res) return log("error", `delete: ${trail.slice(-3).join(" / ")}`);
+    if (res.rehearsal) return log("ok", `rehearsal: the sampler is showing ${what} ready to delete (nothing deleted)`);
+    const t1 = performance.now();
+    await refreshCatalog();
+    const t2 = performance.now(), secs = (ms) => (ms / 1e3).toFixed(1);
+    const after = app.catalog[kind === "sample" ? "samples" : "programs"];
+    if (after.length === before - 1 && !after.some((x) => x.name.trim() === it.name.trim())) {
+      log("ok", `deleted ${what} (keys ${secs(t1 - t0)} s, catalogue refresh ${secs(t2 - t1)} s)`);
+      if (t1 - t0 > 5e3) log("info", `delete timing: ${trail.join(" / ")}`);
+    } else log("error", `${what} may not have been deleted: the sampler has ${after.length} ${kind}(s), there were ${before}. ${trail.slice(-2).join(" / ")}`);
+  } catch (e) {
+    log("error", `delete: ${e.message}`);
+  }
+}
 
 // src/connection.js
 function setStatus(text, cls) {
@@ -9868,7 +10201,7 @@ function refreshEnabled() {
   refreshRouteInfo();
 }
 document.querySelectorAll("input[name=target]").forEach((r) => r.onchange = applyMode);
-var sleep3 = (ms) => new Promise((r) => setTimeout(r, ms));
+var sleep5 = (ms) => new Promise((r) => setTimeout(r, ms));
 var store = {
   get(k) {
     try {
@@ -10095,7 +10428,7 @@ async function toRs232Flow() {
       store.set("s950.baud", String(before.baud));
       log("info", `sampler baud rate is ${before.baud}; the baud box was set to match`);
     }
-    await sleep3(500);
+    await sleep5(500);
   } catch (e) {
     log("error", `switch to RS232 failed: ${e.message}.${e.name === "TimeoutError" ? " No saved settings to switch blind either: set page 5 to RS232 on the sampler, connect once, and the app will remember them." : ""}`);
     setStatus("Not connected", "off");
@@ -10237,7 +10570,7 @@ async function reconnectOverMidi() {
     if (!midi.access || !$2("midiOut").value || !$2("midiIn").value) {
       return log("info", "handed back; choose the MIDI out and in ports under Sampler control to reconnect over MIDI");
     }
-    await sleep3(600);
+    await sleep5(600);
     document.querySelector("input[name=target][value=midi]").checked = true;
     applyMode();
     log("info", "reconnecting over MIDI\u2026");
@@ -10308,7 +10641,12 @@ app.showUnit = async (quiet = true, hold = false) => {
     app.console.showUnit(r.rows, hold);
     if (r.debug) log("info", `sampler display: page not recognised (for diagnosis): ${r.debug}`);
   } catch (e) {
-    if (!quiet) log("error", `could not read the sampler's display: ${e.message}`);
+    if (!quiet) {
+      if (/timeout waiting for PEEK/.test(e.message)) {
+        log("error", 'the sampler is not answering. It is probably showing a message such as "OOPS! Disk not mounted" and waiting. Clear it on the sampler (press ENT, or change section), then read again.');
+        app.console.notice("SAMPLER NOT ANSWERING", "CLEAR ITS MESSAGE, THEN READ AGAIN");
+      } else log("error", `could not read the sampler's display: ${e.message}`);
+    }
   }
 };
 {
@@ -10429,6 +10767,14 @@ document.addEventListener("keydown", (e) => {
 document.addEventListener("focusin", (e) => {
   if (e.target.matches?.("button, input[type=range], input[type=checkbox], input[type=radio], summary")) e.target.blur();
 });
+document.addEventListener("click", (e) => {
+  const s = e.target.closest?.("button")?.querySelector("svg.dice");
+  if (!s) return;
+  s.classList.remove("roll");
+  void s.getBoundingClientRect();
+  s.classList.add("roll");
+});
+document.addEventListener("animationend", (e) => e.target.classList?.remove("roll"), true);
 
 </script>
 <script>
@@ -10477,6 +10823,103 @@ document.addEventListener("focusin", (e) => {
   }
   addEventListener('load', () => setTimeout(check, 3000));
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - last > 30 * 60e3) check(); });
+})();
+</script>
+<!-- What's new: shared snippet (tools/whatsnew-snippet.html in s950rx-working). Edit the JSON block per release. -->
+<script id="whatsnew-data" type="application/json" data-app="S950rx" data-key="s950rx_whatsnew" data-legacy="s950rx_build" data-accent="#d8cca6">
+[
+  {
+    "build": 290,
+    "version": "v1.2",
+    "date": "5 Dec 2026",
+    "items": [
+      "V1.2B is now confirmed on a real S950: connecting, reading the display, record through the sampler, audition, Direction and delete all work. The DISK page is not mapped for V1.2B yet.",
+      "Direction (Edit sample) now uses the sampler's own Time direction: the app finds the sample on the sampler, sets Normal or Reverse there, and the sampler reverses the stored audio itself, then the sample is read back.",
+      "Delete from the sampler is faster, about four seconds per item.",
+      "If the sampler is showing a message such as OOPS! Disk not mounted, Read unit now says so and what to do, rather than reporting a timeout.",
+      "Record through the sampler: the Close button works.",
+      "Tidier Sampler memory panel, and two text sizes only in the send and record panel."
+    ]
+  },
+  {
+    "build": 275,
+    "version": "v1.2",
+    "date": "30 Nov 2026",
+    "items": [
+      "Delete samples and programs on the sampler. Tick Allow delete in Sampler memory, then use the red cross on a row. Shift-click a cross to rehearse without deleting. Works on V1.0A, V1.2A and V1.2B; the last program cannot be deleted (the sampler refuses).",
+      "New Direction setting in Edit sample: Normal or Reverse, set on the sampler (TIME DIRECTION). The Reverse button in the audio tools still rewrites the audio itself.",
+      "Play on sampler now plays the sample you have just loaded or sent, not the previous one.",
+      "Mode and Direction use the sampler's own names, the end marker's label sits at the bottom and flips at the right edge, and the dice buttons roll when clicked."
+    ]
+  }
+]
+</script>
+<script>
+// What's new on update (shared by the OPT apps). Shows the entries newer than the build last seen, once, on the first
+// launch of a new build. Says nothing on a first install. A "What's new" link beside the version label reopens the list.
+(function () {
+  const data = document.getElementById('whatsnew-data');
+  const ver = document.querySelector('.ver');
+  if (!data || !ver) return;
+  let entries = [];
+  try { entries = JSON.parse(data.textContent).sort((a, b) => b.build - a.build); } catch (e) { return; }
+  const app = data.dataset.app || 'this app', key = data.dataset.key, legacy = data.dataset.legacy, accent = data.dataset.accent || '#d8cca6';
+  const build = Number((ver.title.match(/\d+/) || [0])[0]);
+  if (!build) return;
+
+  const style = document.createElement('style');
+  style.textContent = `
+    .wn-link { color: inherit; opacity: .6; text-decoration: none; cursor: pointer; background: none; border: 0; font: inherit; letter-spacing: inherit; padding: 0; }
+    .wn-link:hover { opacity: 1; text-decoration: underline; }
+    dialog.wn { max-width: min(520px, calc(100vw - 32px)); max-height: min(640px, calc(100vh - 48px)); overflow: auto; padding: 22px 26px 18px; background: #1c1d20; color: #e9e6dd;
+      border: 1px solid #3b3d41; border-radius: 10px; box-shadow: 0 18px 50px rgba(0,0,0,.6); font: 13px/1.5 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+    dialog.wn::backdrop { background: rgba(0,0,0,.55); }
+    dialog.wn h2 { margin: 0 0 14px; font-size: 16px; font-weight: 600; color: ${accent}; letter-spacing: .02em; }
+    dialog.wn h3 { margin: 16px 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #9c9a92; }
+    dialog.wn h3 span { font-weight: 400; text-transform: none; letter-spacing: 0; margin-left: 8px; }
+    dialog.wn ul { margin: 0; padding-left: 18px; }
+    dialog.wn li { margin: 0 0 5px; }
+    dialog.wn .wn-ok { margin-top: 18px; display: block; margin-left: auto; padding: 6px 18px; background: #2d2f33; color: #e9e6dd; border: 1px solid #4a4d52; border-radius: 6px; font: inherit; cursor: pointer; }
+    dialog.wn .wn-ok:hover { border-color: ${accent}; }`;
+  document.head.append(style);
+
+  function open(list, fresh) {
+    const d = document.createElement('dialog');
+    d.className = 'wn';
+    const h = document.createElement('h2');
+    h.textContent = fresh ? `${app} has been updated` : `What's new in ${app}`;
+    d.append(h);
+    for (const e of list) {
+      const t = document.createElement('h3');
+      t.textContent = e.version || `Build ${e.build}`;
+      if (e.date) { const s = document.createElement('span'); s.textContent = e.date; t.append(s); }
+      const ul = document.createElement('ul');
+      for (const it of e.items || []) { const li = document.createElement('li'); li.textContent = it; ul.append(li); }
+      d.append(t, ul);
+    }
+    const ok = document.createElement('button');
+    ok.className = 'wn-ok'; ok.textContent = 'Got it'; ok.onclick = () => d.close();
+    d.append(ok);
+    d.addEventListener('close', () => d.remove());
+    document.body.append(d);
+    if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+  }
+
+  const link = document.createElement('button');
+  link.type = 'button'; link.className = 'wn-link'; link.textContent = "What's new";
+  link.title = 'What changed in each release';
+  link.onclick = () => open(entries.slice(0, 8), false);
+  ver.after(link);
+
+  try {
+    let seen = Number(localStorage.getItem(key)) || Number(localStorage.getItem(legacy)) || 0;
+    localStorage.setItem(key, String(build));
+    if (legacy) localStorage.setItem(legacy, String(build));
+    if (seen && seen < build) {
+      const fresh = entries.filter((e) => e.build > seen && e.build <= build);
+      if (fresh.length) setTimeout(() => open(fresh, true), 600);
+    }
+  } catch (e) {}
 })();
 </script>
 </body>

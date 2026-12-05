@@ -2,7 +2,7 @@
 
 A browser editor for the Akai S900 and S950 samplers. It sends and fetches samples, edits them, slices breaks, builds programs and records through the sampler's own converters, over RS232 or MIDI. It runs in Chrome or Edge with no install, and the whole app is one HTML file.
 
-**Status: release candidate.** It is built for the **stock ROMs V1.0A and V1.2A** and has been tested on a real S950 running V1.2A. The S900 shares the same exclusive protocol, so it should work, but it has not been tried on one. **V1.2B**, Akai's release for S950s fitted with the SCSI card, has a different memory layout. The app recognises it, and I have mapped the record automation and the display reading for it from the V1.2B ROM image. Sample, program and parameter transfers do not depend on the ROM. I have not tried V1.2B on a real sampler, so treat it as untested. Custom operating systems have not been tried.
+**Status: release candidate.** It is built for the **stock ROMs V1.0A, V1.2A and V1.2B** and has been tested on a real S950 running V1.2A and, separately, V1.2B. The S900 shares the same exclusive protocol, so it should work, but it has not been tried on one. **V1.2B**, Akai's release for S950s fitted with the SCSI card, has a different memory layout; the app mapped it from the ROM image and it is now confirmed on a real sampler for everything except the DISK page (see Not tested or not done). Sample, program and parameter transfers do not depend on the ROM. Custom operating systems have not been tried.
 
 **Use it now: https://opt-fx.com/s950rx/**
 
@@ -95,6 +95,8 @@ The S950 has no multi mode, so one program can mix a drum kit and pitched sounds
 
 **Sampler memory** lists programs (numbered from 1, with their MIDI prog# in brackets) and samples (numbered from 0, as the sampler counts them). Hover a row for its actions: ✎ edit, ⭳ fetch as WAV, ◉ select. **Back up all** (RS232 only, as sample dumps cannot pass through MIDI) saves every sample as a WAV and every program as a `.s950prog.json` file.
 
+**Deleting from the sampler.** Tick **Allow delete** above the list and each sample and program gets a red ✕. The exclusive protocol has no delete message, so the app does what you would: it presses EDIT SAMPLE (or EDIT PROGRAM), goes to page 01, puts the name on the top line, presses ENT, moves to the bottom line, and presses `-` and ENT, reading the sampler's screen back after every key. It will not press `-` unless both lines show the exact name. Shift-click a ✕ to rehearse: the keys are pressed up to the last step and nothing is deleted. The last program has no ✕ (the sampler is not left with none), and delete refuses a ROM whose screens are not mapped. It works on V1.0A, V1.2A and V1.2B, and takes about four seconds per item. A delete cannot be undone; the sampler keeps nothing. Two items with the same name are refused.
+
 The LCD at the top is the app's own readout. **READ UNIT (HOLD)** shows what the sampler's own two lines are showing while you hold the button down, and it changes to UNIT DISPLAY when it is lit. It reads one display per press and never polls. See Service ops below. Shift-click the display to change its colour; the choice is remembered.
 
 ## Record through the sampler
@@ -132,7 +134,7 @@ The LCD uses the sampler's own character shapes (the HD44780 A00 set, plus the p
 
 ## Confirmed on real hardware
 
-All on an S950 with V1.2A, over RS232 (a Prolific USB adapter, up to 100000 baud with hardware flow control) and over MIDI:
+Mostly on an S950 with V1.2A (the V1.2B items are listed separately below), over RS232 (a Prolific USB adapter, up to 100000 baud with hardware flow control) and over MIDI:
 
 - Catalogue, sample parameters, program and overall-settings reads; sending a WAV and fetching it back with audio intact; sending a long run of slices.
 - Switching between MIDI and RS232 from the app, including blind from the settings saved at the last RS232 session when the MIDI path returns nothing.
@@ -145,7 +147,7 @@ All on an S950 with V1.2A, over RS232 (a Prolific USB adapter, up to 100000 baud
 ## Not tested or not done
 
 - **S900:** never run on one. The protocol is shared, so it should work.
-- **V1.2B** (Akai's SCSI-card release): recognised and mapped from the ROM image, but never tried on a real sampler. Custom operating systems have not been tried.
+- **V1.2B** (Akai's SCSI-card release): confirmed on a real S950 for connecting, section detection, Read unit (display), the record automation (record chain and audition) and Direction (the app selects the sample on the unit and sets its own Time direction, which reverses the audio). Delete from the sampler (samples and programs) is confirmed too. **Not yet done for V1.2B:** the DISK page (it shows "page not recognised"), because I have not had a SCSI drive to test with. Custom operating systems have not been tried.
 - **Export MIDI** in a sequencer or DAW.
 - The record automation's "any key" start, which might remove the ENT step, and Timestretch at the extremes of its ranges.
 - Saving disk images (`.img`, `.hfe`) and reading them back are not built.
