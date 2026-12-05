@@ -34,7 +34,7 @@ For RS232, which is what sample transfers and recording need:
 | --- | --- | --- |
 | **RS232** | Everything, including sample transfers | Needs a USB-serial adapter (tested with a Prolific one). Set the **Baud** box to the figure the sampler is set to (up to 100000, which is 99999 on the sampler's page; see Setup). Hardware flow control is used from 50000 baud up. |
 | **MIDI** | Parameter edits, program changes, audition, live display reading | Needs the MIDI ports chosen under **Sampler control**, with a cable both ways. Sample dumps do not pass through many MIDI paths (a sequencer in the way can drop them), so the app switches to RS232 for a sample send and hands back to MIDI afterwards. |
-| **Demo** | Trying the app, testing | A simulated sampler with a few samples and two programs. |
+| **Demo** | Trying the app, testing | A simulated sampler with a few samples and two programs, running at 100000 baud. |
 
 The sampler powers up under MIDI control. **Switch to RS232** (under Sampler control) flips it over by SysEx: it sets the baud in the box, then opens the serial port. **Hand back to MIDI on disconnect** flips it back. Over RS232 the app cannot change the baud, because the sampler no longer listens on MIDI; if nothing comes back, the Activity line says which baud was tried. Connect over MIDI and press Switch to RS232 again to fix a mismatch.
 
@@ -54,11 +54,11 @@ Drop WAV or AIFF files in and send them all to the sampler. Each is converted to
 
 ### Edit sample
 
-Loads a sample from the sampler (✎ beside it in Sampler memory, or the **Sample** menu) or opens a WAV from your computer with **Open WAV…**. A ReCycle loop marker in a WAV is honoured: the sample is trimmed to the loop and any tail is dropped.
+Loads a sample from the sampler (✎ beside it in Sampler memory, or the **Sample** menu) or opens a WAV or AIFF from your computer with **Open from computer…**. **Reload** reads the loaded sample from the sampler again, for when it was changed on the unit; it only does anything when you press it. A ReCycle loop marker in a WAV is honoured: the sample is trimmed to the loop and any tail is dropped.
 
 - **Markers:** drag the green start, red end and blue loop markers (snapping to zero crossings if ticked). Drag across the waveform to select; **Sel → start / end / loop** set a marker from the selection. The numeric fields do the same. A loop is the last *Loop length* words up to and including the end marker.
 - **Parameters** (name, mode, start, end, loop start, loop length, root note, loudness) go to the sampler as you change them, or with **Send parameters**. They never touch the audio.
-- **Audio tools:** trim to selection, crop to start/end, trim silence, reverse, normalise, remove DC, fades (with a curve choice), ±1 dB, **Match loop end**, **Loop crossfade**, **Resample** and **Timestretch**. Edited audio only reaches the sampler when you press **Send edited audio to sampler**, which replaces the sample of that name.
+- **Audio tools:** trim to selection, crop to start/end, trim silence, reverse, normalise, remove DC, fades (each with its own curve: lin, fast or slow), ±1 dB, **Match loop end**, **Loop crossfade**, **Resample** and **Timestretch**. Edited audio only reaches the sampler when you press the Send button, which says what it will do: **Send edited audio back to sampler** for a sample loaded from the unit, **Replace "NAME" on sampler** for a computer file whose name is already there, or **Send to sampler** for a new one. The pill beside it shows whether the sampler has the sound you are looking at.
 - **Back / Forward** walk one timeline of every change on the tab: audio, markers, slice settings and parameters. They keep your zoom.
 - **Preview** plays in the browser (Space starts and stops it, wherever you are). **Play on sampler (hold)** works over MIDI: it writes a one-keygroup program called `AUDITION` pointing at the sample, selects it with a program change and plays held notes.
 
@@ -66,7 +66,7 @@ Suggested flow: connect over RS232 for the heavy work (load, send audio), then s
 
 ### Edit break
 
-The same editor and waveform as Edit sample, with the slicing tools on.
+A separate editor from Edit sample, with the slicing tools on: each keeps its own sample, edits, Undo and markers, so a break and a one-shot can be open at the same time. Open a sampler sample in it with the ✂ beside the sample in Sampler memory, or with the **Sample** menu on this tab. The pill says whether your slices have reached the sampler (**Slices not sent** until you send them).
 
 - **Slicing:** **Find hits** puts a cut just ahead of each drum hit (the **Sensitivity** slider re-runs the search live; at zero it finds nothing, so only pinned markers remain). Right-click the waveform to add or delete a marker, or double-click. The numbers in the table can be edited too.
 - **Tempo:** say how many beats the loop is (or type its BPM). **Trim to exact length** cuts the play region to that many beats. **Fit to BPM** changes the tempo; the slider chooses how much of the change is a plain repitch (like a record speeding up) and how much a pitch-keeping stretch.
@@ -93,7 +93,7 @@ The S950 has no multi mode, so one program can mix a drum kit and pitched sounds
 
 ## Sampler memory and the display
 
-**Sampler memory** lists programs (numbered from 1, with their MIDI prog# in brackets) and samples (numbered from 0, as the sampler counts them). Hover a row for its actions: ✎ edit, ⭳ fetch as WAV, ◉ select. **Back up all** (RS232 only, as sample dumps cannot pass through MIDI) saves every sample as a WAV and every program as a `.s950prog.json` file.
+**Sampler memory** lists programs (numbered from 1, with their MIDI prog# in brackets) and samples (numbered from 0, as the sampler counts them). Hover a row for its actions: ✎ open in Edit sample, ✂ open in Edit break, ↓ fetch as WAV, ◉ select. **Back up all** (RS232 only, as sample dumps cannot pass through MIDI) saves every sample as a WAV and every program as a `.s950prog.json` file.
 
 **Deleting from the sampler.** Tick **Allow delete** above the list and each sample and program gets a red ✕. The exclusive protocol has no delete message, so the app does what you would: it presses EDIT SAMPLE (or EDIT PROGRAM), goes to page 01, puts the name on the top line, presses ENT, moves to the bottom line, and presses `-` and ENT, reading the sampler's screen back after every key. It will not press `-` unless both lines show the exact name. Shift-click a ✕ to rehearse: the keys are pressed up to the last step and nothing is deleted. The last program has no ✕ (the sampler is not left with none), and delete refuses a ROM whose screens are not mapped. It works on V1.0A, V1.2A and V1.2B, and takes about four seconds per item. A delete cannot be undone; the sampler keeps nothing. Two items with the same name are refused.
 

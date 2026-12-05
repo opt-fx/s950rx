@@ -1067,7 +1067,7 @@ body.deleteOn .act.delact { display: inline-block; }
 #recSummary { color: var(--text, inherit); }
 
 /* Sampler memory: title on its own line, then the three controls on one row */
-.library .panel-head { flex-direction: column; align-items: stretch; gap: 8px; margin-bottom: 12px; }
+.library .panel:not(.log-panel) .panel-head:has(.buttons) { flex-direction: column; align-items: stretch; gap: 8px; margin-bottom: 12px; }
 .library .panel-head .buttons.tight { flex-wrap: wrap; gap: 6px; align-items: center; }
 .library .panel-head .buttons.tight .check { order: 3; margin-left: auto; white-space: nowrap; }
 .library .panel-head .buttons.tight #refresh { order: 1; }
@@ -1076,6 +1076,31 @@ body.deleteOn .act.delact { display: inline-block; }
 .memcols h3 .count { font-size: 12px; }
 .memcols { gap: 16px; }
 .list li { padding: 3px 6px; }
+.library .panel-head .buttons.tight .check { font-size: 12px; }
+.library .panel-head .buttons.tight .check input { width: 14px; height: 14px; }
+
+/* Edit sample / Edit break top row: sampler controls (Sample, Reload, Play on sampler) | divider | Open from computer */
+.tabpane[data-pane=edit] > .panel > .row:first-child > .vdiv { width: 1px; height: 24px; background: #3a3d45; align-self: center; margin: 0 4px; flex: none; }
+.tabpane[data-pane=edit] > .panel > .row:first-child { flex-wrap: wrap; row-gap: 8px; } /* the row is longer now: wrap on narrow windows rather than clip */
+
+/* ===== Type scale (build 295): 12 px small text, 13 px text and controls, 14 px Play/Stop only. =====
+   Everything that used to be 11, 11.5 or 12.5 px is 12; the remaining 14 px (outside Play/Stop) is 13. */
+.hint, .library .hint, #ctlState, #routeInfo, .tabpane[data-pane=edit] .hint, #mgPanel .hint, #edInfo, .slgrid .padbox h4 .hint, .slwrap .padbox h4 .hint, .advgroup .hint, .kghelp, .kghelp *,
+details.tools .hint, details.tools .toolrow, details.tools .toolrow label.inline, details.tools select, details.tools button.small, details.tools > summary,
+.queue th, .kg th, #slList th, .edgrid label, .edgrid .cap, .advgroup h5, .advfield, .problems, .problems .plabel, .edbadge, #memText, #sendText,
+.pill, #status.pill, #romInfo.pill, h2, h3, code, .list li, .queue td.mono, .kg td.mono, .log { font-size: 12px; }
+.kg input, .kg input.key, .edgrid input, .edgrid select, .edgrid .cell, .edgrid .cell input { font-size: 13px; }
+#edScroll, .cell { font-size: 13px; }
+
+/* Left-hand panels and the Activity log scroll without showing a scroll bar */
+.library, .list, .log { scrollbar-width: none; -ms-overflow-style: none; }
+.library::-webkit-scrollbar, .list::-webkit-scrollbar, .log::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* the two fade curve boxes (Fade in / Fade out): wide enough for "linear" and the arrow */
+.tabpane[data-pane=edit] .buttons.tight select#edFadeInCurve, .tabpane[data-pane=edit] .buttons.tight select#edFadeOutCurve { min-width: 0; width: 56px; padding-left: 7px; padding-right: 20px; }
+
+/* the sample badge keeps one width whichever of its four texts it shows, so the items beside it do not move */
+.edbadge { min-width: 112px; text-align: center; box-sizing: border-box; white-space: nowrap; }
 
 </style>
 </head>
@@ -1354,11 +1379,12 @@ body.deleteOn .act.delact { display: inline-block; }
       <div class="panel">
         <div class="row wrap">
           <label class="inline">Sample <select id="edSel" class="selfix" data-needs="link"><option value="" disabled selected>Load from sampler</option></select></label>
-          <button id="edOpenWav" class="ghost small" title="Open a WAV or AIFF from your computer straight into the editor, no sampler needed">Open WAV…</button>
+          <button id="edReload" class="ghost small" disabled title="Read this sample from the sampler again, for when it was changed on the unit. Unsent audio edits are discarded (you are asked first)">Reload</button>
+          <label class="inline only-sample" title="Plays through a one-keygroup program called AUDITION that the app writes to the sampler. Needs a MIDI connection: the sampler ignores MIDI notes while set to RS232."><button id="edAudition" class="small" disabled>♪ Play on sampler (hold)</button> note <input id="edAudNote" type="number" min="0" max="127" value="60" style="width:62px"> <span id="edAudName" class="notename"></span></label>
+          <span class="vdiv" aria-hidden="true"></span>
+          <button id="edOpenWav" class="ghost small" title="Open a WAV or AIFF file from your computer straight into the editor, no sampler needed">Open from computer…</button>
           <input id="edWavInput" type="file" accept=".wav,.aif,.aiff,audio/wav,audio/x-wav,audio/aiff" hidden>
           <label class="inline only-break" id="mgBaseLab" style="visibility:hidden" title="Name the slices start with">Name <input id="mgBase" maxlength="7" size="9"></label>
-          <span class="spacer"></span>
-          <label class="inline only-sample" title="Plays through a one-keygroup program called AUDITION that the app writes to the sampler. Needs a MIDI connection: the sampler ignores MIDI notes while set to RS232."><button id="edAudition" class="small" disabled>♪ Play on sampler (hold)</button> note <input id="edAudNote" type="number" min="0" max="127" value="60" style="width:62px"> <span id="edAudName" class="notename"></span></label>
           <span class="spacer"></span>
           <span class="playgrp"><button id="edPlay" data-needs="ed" class="small" title="Preview here in the browser (Space). Plays the selection, or the start to end range if nothing is selected.">▶ Play</button>
             <label class="check" title="Loop: keep playing the selection (or the start to end range) round and round. A sample that already has a loop plays its loop anyway."><input type="checkbox" id="edPlayLoop"> Loop</label>
@@ -1430,8 +1456,9 @@ body.deleteOn .act.delact { display: inline-block; }
           <button id="edNorm" data-needs="ed" class="small">Normalise</button>
           <button id="edDc" data-needs="ed" class="small">Remove DC</button>
           <button id="edFadeIn" data-needs="ed" class="small">Fade in</button>
+          <select id="edFadeInCurve" class="small" title="Shape of the fade in.  Fast: the level drops (or rises) quickly then eases, like a natural decay. Slow: it holds, then goes late."><option value="linear">lin</option><option value="fast">fast</option><option value="slow">slow</option></select>
           <button id="edFadeOut" data-needs="ed" class="small">Fade out</button>
-          <select id="edFadeCurve" class="small" title="Shape of the fade. Fast: the level drops (or rises) quickly then eases, like a natural decay. Slow: it holds, then goes late."><option value="linear">linear</option><option value="fast">fast</option><option value="slow">slow</option></select>
+          <select id="edFadeOutCurve" class="small" title="Shape of the fade out.  Fast: the level drops (or rises) quickly then eases, like a natural decay. Slow: it holds, then goes late."><option value="linear">lin</option><option value="fast">fast</option><option value="slow">slow</option></select>
           <button id="edGainDn" data-needs="ed" class="small">−1 dB</button>
           <button id="edGainUp" data-needs="ed" class="small">+1 dB</button>
           <span class="spacer"></span>
@@ -1556,7 +1583,7 @@ body.deleteOn .act.delact { display: inline-block; }
   <p class="blurb">Works in Chrome and Edge. Safari and Firefox don't support Web MIDI or Web Serial, so they can't connect to a sampler.</p>
   <div class="footrow">
     <p class="orig">Original concept and code: <a href="https://github.com/dxzl/akai-s950" target="_blank" rel="noopener">dxzl</a>, <i>S950rs</i> v2.4, GPL. Unofficial tool, not affiliated with or endorsed by Akai Professional. Akai is a trade mark of inMusic Brands.</p>
-    <p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 290">v1.2</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmask2"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmask2)"/></svg></a></p>
+    <p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 301">v1.2</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmask2"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmask2)"/></svg></a></p>
   </div>
 </footer>
 
@@ -3467,6 +3494,9 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
     cssW: 0,
     cssH: 0
   };
+  let curMode = "sample";
+  const stash = {};
+  const freshState = () => ({ fade: { out: 0, in: 0 }, fadeBase: null, overlay: [], ed: null, baseSamples: null, history: [], future: [], index: -1, raw: null, view: { from: 0, to: 1 }, sel: null, drag: null, play: null, applyTimer: null });
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
   const dirtyAudio = () => !!state.ed && state.ed.samples !== state.baseSamples;
   const n = () => state.ed?.samples.length ?? 0;
@@ -3503,7 +3533,7 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
     setView(c - (c - from) / (to - from) * span, c + (to - c) / (to - from) * span);
   };
   function slicedView(samples) {
-    const curve = $3("edFadeCurve").value;
+    const curve = $3("edFadeOutCurve").value;
     const key = state.overlay.map((o) => o.off ? "" : `${o.end}:${o.fade || 0}:${o.rev ? "r" : ""}`).join(",") + curve;
     const c = state.viewCache;
     if (c && c.samples === samples && c.key === key) return c.out;
@@ -3531,7 +3561,7 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
     if (!state.ed) {
       g.fillStyle = css("--quiet");
       g.font = "13px sans-serif";
-      g.fillText(state.loading ? `Loading ${state.loading}\u2026` : "Pick a sample above to load it from the sampler, or use Open WAV\u2026", 16, H / 2);
+      g.fillText(state.loading ? `Loading ${state.loading}\u2026` : "Pick a sample above to load it from the sampler, or use Open from computer\u2026", 16, H / 2);
       return;
     }
     const { samples, bits, params: p } = state.ed;
@@ -3661,7 +3691,7 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
       g.stroke();
       g.restore();
     });
-    const FY = H - FADE_Y, curve = $3("edFadeCurve").value, amp0 = H / 2 - 6;
+    const FY = H - FADE_Y, curveOf = (d) => $3(d === "in" ? "edFadeInCurve" : "edFadeOutCurve").value, amp0 = H / 2 - 6;
     const drawFade = (xa, xb, dir, active) => {
       if (xb < -10 || xa > W + 10) return;
       g.save();
@@ -3671,7 +3701,7 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
         for (const sgn of [-1, 1]) {
           g.beginPath();
           for (let px = 0; px <= 40; px++) {
-            const t = px / 40, y = mid + sgn * fadeGain(dir, t, curve) * amp0;
+            const t = px / 40, y = mid + sgn * fadeGain(dir, t, curveOf(dir)) * amp0;
             px ? g.lineTo(xa + t * (xb - xa), y) : g.moveTo(xa, y);
           }
           g.stroke();
@@ -3733,20 +3763,33 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
     pitch: $3("edPitch"),
     loud: $3("edLoud")
   };
+  function refreshBadge() {
+    const badge = $3("edBadge"), on = !!state.ed;
+    badge.hidden = !on;
+    if (!on) return;
+    const audio = dirtyAudio(), slices = isBreak() ? api?.sliceStatus?.() ?? null : null;
+    const text = audio ? "Not on sampler" : slices === "pending" ? "Slices not sent" : slices === "sent" ? "Slices sent" : "On sampler";
+    const pending = audio || slices === "pending";
+    badge.textContent = text;
+    badge.classList.toggle("pending", pending);
+    badge.classList.toggle("ok", !pending);
+    badge.title = slices ? "Edit break sends the slices, not the loaded sample. This says whether the slices as they stand now (cuts, fades, stretches, names) have been sent to the sampler." : "Whether the sampler has the sound you are looking at. Edited or opened audio only reaches the sampler when you send it.";
+  }
   function syncInputs() {
     api?.onSync?.();
     const on = !!state.ed;
     Object.values(fld).forEach((f) => f.disabled = !on);
     document.querySelectorAll('[data-needs="ed"]').forEach((b) => b.disabled = !on);
+    $3("edReload").disabled = !(on && state.index != null && app2.session);
     $3("edCrop").disabled = !on || state.ed.params.start === 0 && state.ed.params.end >= state.ed.samples.length - 1;
     refreshUndo();
-    const badge = $3("edBadge");
-    badge.hidden = !on;
-    if (on) {
-      const pending = dirtyAudio();
-      badge.textContent = pending ? "Not on sampler" : "On sampler";
-      badge.classList.toggle("pending", pending);
-      badge.classList.toggle("ok", !pending);
+    refreshBadge();
+    {
+      const nm = on ? state.ed.params.name.trim() : "";
+      const there = on && (app2.catalog?.samples ?? []).some((x) => x.name.trim() === nm);
+      const fromUnit = state.index != null && state.index >= 0;
+      $3("edSendAudio").textContent = !on || fromUnit ? "Send edited audio back to sampler" : there ? `Replace "${nm}" on sampler` : "Send to sampler";
+      $3("edSendAudio").title = fromUnit ? "Replaces this sample on the sampler with the edited audio" : there ? `The sampler already has a sample called ${nm}: this replaces it` : "Adds this as a new sample on the sampler";
     }
     $3("edSendAudio").classList.toggle("pending", on && dirtyAudio());
     $3("edSendAudio").disabled = !on || !app2.session || !dirtyAudio();
@@ -3900,6 +3943,7 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
     }, 800);
   }
   async function load(index) {
+    const mode = curMode;
     state.aud = null;
     clearTimeout(state.applyTimer);
     stopPreview();
@@ -3920,6 +3964,7 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
     try {
       await fetchInto(index);
     } finally {
+      if (mode !== curMode) return;
       state.loading = null;
       if (!state.ed && prev) {
         Object.assign(state, prev);
@@ -3932,7 +3977,14 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
   }
   async function fetchInto(index) {
     await (app2.withSampleSend ?? withBusy2)("Fetching sample", async (s) => {
+      const mode = curMode;
       const r = await s.fetchSample(index, showProgress2);
+      if (mode !== curMode) {
+        const ed = { samples: r.samples, bits: r.bits, params: fixParams({ ...r.params }, r.samples.length) };
+        stash[mode] = { ...stash[mode] ?? freshState(), loading: null, index, raw: r.params.raw, ed, baseSamples: ed.samples, loadedParams: { ...ed.params }, history: [], future: [], sel: null, view: { from: 0, to: 1 } };
+        log2("ok", `loaded "${r.params.name.trim()}" (${r.samples.length} words) into ${mode === "break" ? "Edit break" : "Edit sample"}`);
+        return;
+      }
       stopPreview();
       state.index = index;
       state.raw = r.params.raw;
@@ -3948,6 +4000,7 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
     });
   }
   async function openFile(file) {
+    goEditor();
     clearTimeout(state.applyTimer);
     stopPreview();
     try {
@@ -3979,12 +4032,12 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
       fit();
       syncInputs();
       log2("ok", `opened "${file.name}" (${samples.length.toLocaleString()} words, ${params.rate} Hz${wav.channels > 1 ? ", channels mixed" : ""}) for editing${note}`);
-      switchTab("edit");
     } catch (e) {
       log2("error", `could not open ${file.name}: ${e.message}`);
     }
   }
   function openEdit(ed, note = "") {
+    goEditor();
     api.onNewSource?.();
     clearTimeout(state.applyTimer);
     stopPreview();
@@ -4003,9 +4056,18 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
     fit();
     syncInputs();
     log2("ok", `opened "${state.ed.params.name.trim()}" (${samples.length.toLocaleString()} words, ${state.ed.params.rate} Hz) for editing${note}`);
-    switchTab("edit");
   }
   $3("edOpenWav").onclick = () => $3("edWavInput").click();
+  $3("edReload").onclick = async () => {
+    if (!state.ed || state.index == null || !app2.session) return;
+    const name = state.ed.params.name.trim(), edited = dirtyAudio();
+    if (edited && !confirm(`Reload "${name}" from the sampler? Your unsent audio edits will be lost.`)) return;
+    await refreshCatalog2();
+    const list = app2.catalog.samples;
+    const hit = list.find((x) => x.index === state.index && x.name.trim() === name) ?? list.find((x) => x.name.trim() === name);
+    if (!hit) return log2("error", `"${name}" is no longer on the sampler`);
+    await load(hit.index);
+  };
   $3("edWavInput").onchange = (ev) => {
     const f = ev.target.files[0];
     ev.target.value = "";
@@ -4087,11 +4149,11 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
   }
   function applyFades() {
     if (!state.ed) return;
-    const base = state.fadeBase ?? state.ed, p = base.params, cv0 = $3("edFadeCurve").value;
+    const base = state.fadeBase ?? state.ed, p = base.params, cvIn = $3("edFadeInCurve").value, cvOut = $3("edFadeOutCurve").value;
     let next = base;
     try {
-      if (state.fade.in > 1) next = fade(next, "in", p.start, p.start + state.fade.in, cv0);
-      if (state.fade.out > 1) next = fade(next, "out", p.end + 1 - state.fade.out, p.end + 1, cv0);
+      if (state.fade.in > 1) next = fade(next, "in", p.start, p.start + state.fade.in, cvIn);
+      if (state.fade.out > 1) next = fade(next, "out", p.end + 1 - state.fade.out, p.end + 1, cvOut);
     } catch (e) {
       log2("error", e.message);
       return;
@@ -4144,6 +4206,49 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
     new MutationObserver(place).observe(pane, { attributes: true, attributeFilter: ["data-mode"] });
     place();
   }
+  function goEditor(want) {
+    const to = want ?? (document.querySelector(".tab[data-tab=break]").classList.contains("on") ? "break" : "sample");
+    switchTab(to === "break" ? "break" : "edit");
+    swapEditor(to);
+    return to;
+  }
+  async function swapEditor(to) {
+    if (to === curMode) return;
+    const from = curMode;
+    curMode = to;
+    if (state.applyTimer) {
+      clearTimeout(state.applyTimer);
+      state.applyTimer = null;
+    }
+    clearTimeout(state.cpTimer);
+    stopPreview();
+    api.setPlayhead?.(null);
+    stash[from] = { ...state, slicerExt: from === "break" ? api.snapExt?.() ?? null : null, base: from === "break" ? { v: $3("mgBase").value, t: $3("mgBase").dataset.touched || "" } : null, sent: from === "break" ? api.getSent?.() ?? null : null };
+    const keep = { cssW: state.cssW, cssH: state.cssH };
+    for (const k of Object.keys(state)) delete state[k];
+    const next = stash[to] ?? freshState();
+    delete stash[to];
+    Object.assign(state, freshState(), next, keep);
+    state.restoring = true;
+    try {
+      api.onNewSource?.();
+      syncInputs();
+      if (state.ed) {
+        const v = state.view;
+        setView(v.from, v.to);
+      } else setView(0, 1);
+      if (to === "break" && next.slicerExt) api.restoreExt?.(next.slicerExt);
+      api.resetBase?.(to === "break" ? next.base ?? null : null);
+      if (to === "break") api.setSent?.(next.sent ?? null);
+    } finally {
+      state.restoring = false;
+    }
+    last = state.ed ? { ed: state.ed, ext: api.snapExt?.() ?? null } : null;
+    $3("edSel").value = state.ed && state.index != null && state.index >= 0 ? String(state.index) : "";
+    refreshBadge();
+    draw();
+  }
+  new MutationObserver(() => swapEditor(isBreak() ? "break" : "sample")).observe(document.querySelector(".tabpane[data-pane=edit]"), { attributes: true, attributeFilter: ["data-mode"] });
   function isBreak() {
     return document.querySelector(".tabpane[data-pane=edit]").dataset.mode === "break";
   }
@@ -4161,9 +4266,9 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
   $3("edReverse").onclick = () => tool(() => reverse(state.ed, ...selRange()), state.sel ? "reversed selection" : "reversed sample");
   $3("edNorm").onclick = () => tool(() => normalise(state.ed, ...selRange()), "normalised");
   $3("edDc").onclick = () => tool(() => removeDc(state.ed, ...selRange()), "DC offset removed");
-  $3("edFadeIn").onclick = () => tool(() => fade(state.ed, "in", ...state.sel ? selRange() : [0, Math.min(n(), 200)], $3("edFadeCurve").value), "fade in");
-  $3("edFadeOut").onclick = () => tool(() => fade(state.ed, "out", ...state.sel ? selRange() : [Math.max(0, n() - 200), n()], $3("edFadeCurve").value), "fade out");
-  $3("edFadeCurve").addEventListener("change", () => {
+  $3("edFadeIn").onclick = () => tool(() => fade(state.ed, "in", ...state.sel ? selRange() : [0, Math.min(n(), 200)], $3("edFadeInCurve").value), "fade in");
+  $3("edFadeOut").onclick = () => tool(() => fade(state.ed, "out", ...state.sel ? selRange() : [Math.max(0, n() - 200), n()], $3("edFadeOutCurve").value), "fade out");
+  for (const id of ["edFadeInCurve", "edFadeOutCurve"]) $3(id).addEventListener("change", () => {
     if (state.fadeBase) applyFades();
     draw();
   });
@@ -4278,7 +4383,9 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
       state.future = [];
       log2("ok", `sent "${conv.params.name.trim()}" to sample ${idx}`);
     }
+    endFade();
     syncInputs();
+    draw();
   });
   const AUD_NAME = "AUDITION";
   const AUD_PROG = 127;
@@ -4310,7 +4417,7 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
     await sleep6(150);
     state.aud = { sample, index: state.index, session: s, ch };
     log2("info", `audition program ready: "${sample}" on MIDI channel ${ch + 1}, program ${prog + 1}`);
-    refreshCatalog2();
+    await refreshCatalog2();
     return state.aud;
   }
   async function auditionDown() {
@@ -4531,8 +4638,13 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
       fillSelect();
       syncInputs();
     },
-    open(item) {
-      switchTab("edit");
+    refreshBadge,
+    getSent: null,
+    setSent: null,
+    sliceStatus: null,
+    // set by the slicer: null (no slices) | 'pending' | 'sent'
+    open(item, want) {
+      goEditor(want);
       fillSelect();
       $3("edSel").value = String(item.index);
       return load(item.index);
@@ -5865,7 +5977,7 @@ function makeSliceTable(c) {
     sl.slices.forEach((x, i) => {
       const fr = sl.fade.get(sl.cuts[i]);
       if (!fr) return;
-      const a = Int16Array.from(x.ed.samples), fl = Math.min(a.length, Math.round(a.length * fr)), cv = $3("edFadeCurve").value;
+      const a = Int16Array.from(x.ed.samples), fl = Math.min(a.length, Math.round(a.length * fr)), cv = $3("edFadeOutCurve").value;
       for (let m = 0; m < fl; m++) {
         const j = a.length - fl + m;
         a[j] = Math.round(a[j] * fadeGain("out", fl > 1 ? m / (fl - 1) : 1, cv));
@@ -6470,7 +6582,19 @@ function initMangle({ app: app2, $: $3, log: log2, withBusy: withBusy2, refreshC
     return wrap;
   }
   const ctx = {};
-  const renderSlices = makeSliceTable(ctx);
+  const renderSlicesRaw = makeSliceTable(ctx);
+  const renderSlices = (...a) => {
+    const r = renderSlicesRaw(...a);
+    editor.refreshBadge?.();
+    return r;
+  };
+  let sentSig = null;
+  const sliceSig = () => `${editor.snapExt?.().sig ?? ""}|${$3("mgBase").value}|${sl.fade.size ? $3("edFadeOutCurve").value : ""}`;
+  editor.getSent = () => sentSig;
+  editor.setSent = (v) => {
+    sentSig = v;
+  };
+  editor.sliceStatus = () => sl.cuts.length === 0 ? null : sentSig === sliceSig() ? "sent" : "pending";
   const keyLabel = (k) => k > 127 ? "\u2014" : keyName(k);
   const B_strToKey = (str) => parseKey(str);
   document.addEventListener("keynameschange", () => {
@@ -6773,7 +6897,7 @@ function initMangle({ app: app2, $: $3, log: log2, withBusy: withBusy2, refreshC
   $3("mgSrcBpm").addEventListener("input", () => {
     if (sl.echo.size && sl.cuts.length) renderSlices();
   });
-  $3("edFadeCurve").addEventListener("change", () => {
+  $3("edFadeOutCurve").addEventListener("change", () => {
     if (sl.cuts.length && sl.fade.size) renderSlices();
   });
   $3("slAuto").addEventListener("change", () => {
@@ -6806,6 +6930,8 @@ function initMangle({ app: app2, $: $3, log: log2, withBusy: withBusy2, refreshC
       sent.push(v.name);
     }
     await refreshCatalog2();
+    if (sent.length === list.length) sentSig = sliceSig();
+    editor.refreshBadge?.();
     return sent;
   }
   $3("slSend").onclick = () => (app2.withSampleSend ?? withBusy2)("Sending slices", async (s) => {
@@ -7046,6 +7172,8 @@ function initMangle({ app: app2, $: $3, log: log2, withBusy: withBusy2, refreshC
     sl.crop = null;
     sl.carry = null;
     sl.cur = null;
+    $3("mgBase").dataset.touched = "";
+    sentSig = null;
     for (const m of [sl.fade, sl.pct, sl.dt, sl.echo]) m.clear();
     for (const t of [sl.noTune, sl.rev, sl.lock, sl.pin]) t.clear();
     histClear();
@@ -7053,6 +7181,16 @@ function initMangle({ app: app2, $: $3, log: log2, withBusy: withBusy2, refreshC
     lastReg = null;
     lastSamples = null;
     nudged = null;
+  };
+  editor.resetBase = (saved) => {
+    if (saved) {
+      $3("mgBase").value = saved.v;
+      $3("mgBase").dataset.touched = saved.t;
+      return;
+    }
+    $3("mgBase").dataset.touched = "";
+    if (ed()) defaultBase();
+    else $3("mgBase").value = "";
   };
   editor.onSync = () => {
     const e = ed();
@@ -9820,6 +9958,7 @@ async function sendProgram(s, { force = false } = {}) {
   const name = $2("progName").value.trim();
   if (!nameOk(name)) return log("error", "program name must be 1\u201310 printable characters");
   if (!kg.rows.length) return log("error", "add at least one keygroup");
+  await refreshCatalog();
   const keygroups = kg.rows.map((r) => ({
     ...r.adv ?? {},
     // every setting the sampler gave us, then what the table says on top
@@ -10066,7 +10205,7 @@ function renderCatalog() {
       }
     });
   }
-  fill($2("sampList"), samples, [["\u270E", "Edit this sample", (it) => app.editor?.open(it)], ["\u2B73", "Fetch to computer as WAV", fetchSampleToWav], ["\u2715", "Delete from the sampler (Shift-click to rehearse: nothing is deleted)", (it, ev) => deleteItem("sample", it, ev)]], "no samples");
+  fill($2("sampList"), samples, [["\u270E", "Open in Edit sample", (it) => app.editor?.open(it, "sample")], ["\u2702", "Open in Edit break (to slice it)", (it) => app.editor?.open(it, "break")], ["\u2193", "Fetch to computer as WAV", fetchSampleToWav], ["\u2715", "Delete from the sampler (Shift-click to rehearse: nothing is deleted)", (it, ev) => deleteItem("sample", it, ev)]], "no samples");
   app.editor?.refresh();
   {
     const pm = $2("progMidi");
@@ -10259,9 +10398,10 @@ function initKeyNames() {
   };
 }
 async function connect(preChosen) {
-  const baud = parseInt($2("baud").value, 10);
-  if (app.mode !== "midi" && !(baud >= 300 && baud <= 1e5)) return log("error", "baud rate must be 300\u2013100000");
-  if (baud >= 300) store.set("s950.baud", String(baud));
+  const demo = app.mode === "virtual";
+  const baud = demo ? 1e5 : parseInt($2("baud").value, 10);
+  if (app.mode !== "midi" && !demo && !(baud >= 300 && baud <= 1e5)) return log("error", "baud rate must be 300\u2013100000");
+  if (baud >= 300 && !demo) store.set("s950.baud", String(baud));
   try {
     if (app.mode === "virtual") {
       app.device = new VirtualS950({ log: (t) => log("info", `demo: ${t}`) });
@@ -10618,7 +10758,6 @@ app.editor = initSampleEditor({
   withBusy,
   refreshCatalog,
   switchTab: (name) => {
-    if (name === "edit" && document.querySelector(".tab[data-tab=break]").classList.contains("on")) return;
     document.querySelector(`.tab[data-tab=${name}]`).click();
   }
 });
@@ -10828,6 +10967,19 @@ document.addEventListener("animationend", (e) => e.target.classList?.remove("rol
 <!-- What's new: shared snippet (tools/whatsnew-snippet.html in s950rx-working). Edit the JSON block per release. -->
 <script id="whatsnew-data" type="application/json" data-app="S950rx" data-key="s950rx_whatsnew" data-legacy="s950rx_build" data-accent="#d8cca6">
 [
+  {
+    "build": 301,
+    "version": "v1.2",
+    "date": "5 Dec 2026",
+    "items": [
+      "Edit sample and Edit break are now separate editors. Each keeps its own sample, edits, Undo, markers and slices, so a one-shot and a break can be open together. Samples in Sampler memory have ✎ (open in Edit sample) and ✂ (open in Edit break).",
+      "New Reload button in Edit sample: read the loaded sample from the sampler again. It only runs when you press it.",
+      "Open WAV is now Open from computer, after a divider, and Play on sampler sits beside Reload.",
+      "The Send button says what it will do: send back, replace a sample of the same name, or send as new. In Edit break the pill now says whether your slices have been sent.",
+      "Fade in and Fade out have their own curves. Fades are cleared after a send, and a new program is sent to a slot chosen from the sampler's own list.",
+      "One text size scale across the tabs, a tidier Sampler memory panel, no scroll bars on the side panels, and Demo runs at 100000 baud."
+    ]
+  },
   {
     "build": 290,
     "version": "v1.2",
