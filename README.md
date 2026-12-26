@@ -2,7 +2,7 @@
 
 A browser editor for the Akai S900 and S950 samplers. It sends and fetches samples, edits them, slices breaks, builds programs and records through the sampler's own converters, over RS232 or MIDI. It runs in Chrome or Edge with no install, and the whole app is one HTML file.
 
-**Status: release candidate.** It is built for the **stock ROMs V1.0A, V1.2A and V1.2B** and has been tested on a real S950 running V1.2A and, separately, V1.2B. The S900 shares the same exclusive protocol, so it should work, but it has not been tried on one. **V1.2B**, Akai's release for S950s fitted with the SCSI card, has a different memory layout; the app mapped it from the ROM image and it is now confirmed on a real sampler for everything except the DISK page (see Not tested or not done). Sample, program and parameter transfers do not depend on the ROM. Custom operating systems have not been tried.
+**Status: release candidate.** It is built for the **stock ROMs V1.0A, V1.2A and V1.2B** and has been tested on a real S950 running V1.2A and, separately, V1.2B. The S900 shares the same exclusive protocol, so it should work, but it has not been tried on one. **V1.2B**, Akai's release for S950s fitted with the SCSI card, has a different memory layout; the app mapped it from the ROM image and it is now confirmed on a real sampler. Sample, program and parameter transfers do not depend on the ROM. Custom operating systems have not been tried.
 
 **Use it now: https://opt-fx.com/s950rx/**
 
@@ -147,7 +147,7 @@ Mostly on an S950 with V1.2A (the V1.2B items are listed separately below), over
 ## Not tested or not done
 
 - **S900:** never run on one. The protocol is shared, so it should work.
-- **V1.2B** (Akai's SCSI-card release): confirmed on a real S950 for connecting, section detection, Read unit (display), the record automation (record chain and audition) and Direction (the app selects the sample on the unit and sets its own Time direction, which reverses the audio). Delete from the sampler (samples and programs) is confirmed too. **Not yet done for V1.2B:** the DISK page (it shows "page not recognised"), because I have not had a SCSI drive to test with. Custom operating systems have not been tried.
+- **V1.2B** (Akai's SCSI-card release): confirmed on a real S950 for connecting, section detection, Read unit (display), the record automation (record chain and audition) and Direction (the app selects the sample on the unit and sets its own Time direction, which reverses the audio). Delete from the sampler (samples and programs) is confirmed too, and so are the DISK pages. Custom operating systems have not been tried.
 - **Export MIDI** in a sequencer or DAW.
 - The record automation's "any key" start, which might remove the ENT step, and Timestretch at the extremes of its ranges.
 - Saving disk images (`.img`, `.hfe`) and reading them back are not built.

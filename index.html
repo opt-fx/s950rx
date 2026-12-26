@@ -1583,7 +1583,7 @@ details.tools .hint, details.tools .toolrow, details.tools .toolrow label.inline
   <p class="blurb">Works in Chrome and Edge. Safari and Firefox don't support Web MIDI or Web Serial, so they can't connect to a sampler.</p>
   <div class="footrow">
     <p class="orig">Original concept and code: <a href="https://github.com/dxzl/akai-s950" target="_blank" rel="noopener">dxzl</a>, <i>S950rs</i> v2.4, GPL. Unofficial tool, not affiliated with or endorsed by Akai Professional. Akai is a trade mark of inMusic Brands.</p>
-    <p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 301">v1.2</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmask2"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmask2)"/></svg></a></p>
+    <p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 304">v1.2</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmask2"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmask2)"/></svg></a></p>
   </div>
 </footer>
 
@@ -1858,8 +1858,8 @@ var WebMidiTransport = class {
 var SVC = { POKE: 12, CALL: 13, PEEK: 14 };
 var ROM_VERSION_TEXT = 40882;
 var PROFILES = {
-  B: { rom: "V1.2B", table: 32630, keyBuf: 46439, latch: 46444, mask: 46490, lcd1: 43750, lcd2: 44014, playScroll: 40676, pageVar: 46614, pageBase: 170, pageText: 16694, pageNameField: 16744, nameTables: { program: [21231, 2300], sample: [25602, 6600] } },
-  A: { rom: "V1.0A / V1.2A", table: 32266, keyBuf: 46075, latch: 46080, mask: 46114, lcd1: 43386, lcd2: 43650, playScroll: 40312, pageVar: 46238, pageBase: 68, pageText: 16356, pageNameField: 16406, nameTables: { program: [20861, 2300], sample: [25232, 6600] } }
+  B: { rom: "V1.2B", table: 32630, keyBuf: 46439, latch: 46444, mask: 46490, lcd1: 43750, lcd2: 44014, playScroll: 40676, pageVar: 46614, pageBase: 170, pageText: 16694, pageNameField: 16744, nameTables: { program: [21231, 2300], sample: [25602, 6600] }, pageTables: { 64: [7902, 2400] } },
+  A: { rom: "V1.0A / V1.2A", table: 32266, keyBuf: 46075, latch: 46080, mask: 46114, lcd1: 43386, lcd2: 43650, playScroll: 40312, pageVar: 46238, pageBase: 68, pageText: 16356, pageNameField: 16406, nameTables: { program: [20861, 2300], sample: [25232, 6600] }, pageTables: { 64: [7928, 2400] } }
 };
 var KEYS = {
   PLAY: 144,
@@ -2025,7 +2025,7 @@ async function readUnitDisplay(s, ch = 0, { mask = null } = {}) {
     const rows = recordPageRows(Uint8Array.from(bytes2), page);
     return { rows: rows ?? [`RECORD ${page}  ${REC_TITLES[page - 1]}`.padEnd(40), "".padEnd(40)], section: sec, ok: !!rows };
   }
-  const tab = (m === 1 ? prof.nameTables?.program : m === 2 ? prof.nameTables?.sample : null) ?? PAGE_TABLES[m];
+  const tab = (m === 1 ? prof.nameTables?.program : m === 2 ? prof.nameTables?.sample : null) ?? prof.pageTables?.[m] ?? PAGE_TABLES[m];
   if (!tab) {
     const mt = (await s.peek(6389, 80, { ch })).data;
     const txt = asText(Uint8Array.from(mt));
@@ -2243,16 +2243,40 @@ async function selectSampleOnUnit(s, { name, ch = 0, say = () => {
   say(`"${want}" is selected on the sampler`);
   return r;
 }
-async function setDirectionOnUnit(s, { name, to, current = null, ch = 0, say = () => {
-}, gap = 450, read = readUnitDisplayFast, select = null }) {
+var isTimeout = (e) => e?.name === "TimeoutError" || /^timeout waiting for/.test(e?.message || "");
+async function patient(fn, { say = () => {
+}, what = "the sampler", waitMs = 3e4, retryMs = 400 } = {}) {
+  const t0 = Date.now();
+  let said = false;
+  for (; ; ) {
+    try {
+      const out = await fn();
+      if (said) say(`${what} answered again after ${((Date.now() - t0) / 1e3).toFixed(1)} s`);
+      return out;
+    } catch (e) {
+      if (!isTimeout(e)) throw e;
+      if (Date.now() - t0 > waitMs) throw new Error(`the sampler did not answer for ${Math.round(waitMs / 1e3)} s (${e.message})`);
+      if (!said) {
+        said = true;
+        say(`${what} is busy (probably reversing the audio): waiting for it to answer, up to ${Math.round(waitMs / 1e3)} s`);
+      }
+      await sleep2(retryMs);
+    }
+  }
+}
+async function setDirectionOnUnit(s0, { name, to, current = null, ch = 0, say = () => {
+}, gap = 450, read = readUnitDisplayFast, select = null, waitMs = 3e4, retryMs = 400 }) {
   if (to !== "N" && to !== "R") throw new Error("direction must be N or R");
   if (current === to) {
     say(`Time direction is already ${to === "R" ? "Reverse" : "Normal"}: nothing to do`);
     return { changed: false };
   }
+  const wait = (fn, what) => patient(fn, { say, what, waitMs, retryMs });
+  const press = (keys, o) => wait(() => s0.pressKeys(keys, o), "the sampler");
+  const s = new Proxy(s0, { get: (t, k) => k === "pressKeys" ? press : typeof t[k] === "function" ? t[k].bind(t) : t[k] });
   const show = async () => {
     await sleep2(gap / 2);
-    return read(s, ch);
+    return wait(() => read(s, ch), "the sampler");
   };
   const fail = (why, rows) => {
     throw new Error(`${why}${rows ? ` (the sampler shows: ${flat2(rows)})` : ""}. The sample's audio may or may not have been reversed: re-read it before going on.`);
@@ -3010,6 +3034,11 @@ function parseKey(str) {
 // src/sampleedit.js
 var MIN_PLAY = 100;
 var loopStartOf = (p) => Math.max(0, p.end - p.loopLength + 1);
+var alternatingTail = (samples, end, loopStart) => {
+  const out = [];
+  for (let i = end - 1; i > loopStart; i--) out.push(samples[i]);
+  return out;
+};
 var loopLengthFor = (end, loopStart) => end - loopStart + 1;
 var limits = (bits) => ({ max: (1 << bits - 1) - 1, min: -(1 << bits - 1) });
 var clampInt = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v)));
@@ -4464,6 +4493,7 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
       const span = pl.loopEndSec - pl.loopStartSec;
       t = pl.loopStartSec + (t - pl.loopStartSec) % span;
     } else if (!pl.looping && t > pl.endSec) return null;
+    if (pl.alt && t > pl.altEndSec) t = 2 * pl.altEndSec - t;
     return t * pl.wordRate * pl.scale;
   }
   function stopPreview() {
@@ -4507,10 +4537,16 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
     const ed0 = over ?? state.ed;
     const { samples, bits, params: p } = ed0;
     const rate = Math.min(96e3, Math.max(8e3, p.rate));
-    const buf = actx.createBuffer(1, samples.length, rate);
+    const plain2 = !range && !(state.sel && !over);
+    const alt = plain2 && p.mode === "A" && p.loopLength >= MIN_LOOP && loopStartOf(p) < p.end - 1;
+    const lsW = loopStartOf(p);
+    const tail = alt ? alternatingTail(samples, p.end, lsW) : [];
+    const back = tail.length;
+    const buf = actx.createBuffer(1, samples.length + back, rate);
     const ch = buf.getChannelData(0);
     const full = 1 << bits - 1;
     for (let i = 0; i < samples.length; i++) ch[i] = samples[i] / full;
+    for (let k = 0; k < back; k++) ch[p.end + 1 + k] = tail[k] / full;
     const src = actx.createBufferSource();
     src.buffer = buf;
     const note = Number($3("edAudNote").value);
@@ -4533,7 +4569,7 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
     } else if (p.mode !== "O" && p.loopLength >= MIN_LOOP) {
       looping = true;
       loopStartSec = sec(loopStartOf(p));
-      loopEndSec = sec(p.end + 1);
+      loopEndSec = sec(alt ? p.end + 1 + back : p.end + 1);
       src.loop = true;
       src.loopStart = loopStartSec;
       src.loopEnd = loopEndSec;
@@ -4553,7 +4589,7 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
         draw();
       }
     };
-    state.play = { src, wordRate: p.rate, scale: state.ed.samples.length / samples.length, rate: pbRate, t0: actx.currentTime, startSec: sec(from), endSec: sec(to), looping, loopStartSec, loopEndSec };
+    state.play = { src, wordRate: p.rate, scale: state.ed.samples.length / samples.length, rate: pbRate, t0: actx.currentTime, startSec: sec(from), endSec: sec(to), looping, loopStartSec, loopEndSec, alt, altEndSec: sec(p.end) };
     const tick = () => {
       if (state.play?.src === src) {
         draw();
@@ -10967,6 +11003,16 @@ document.addEventListener("animationend", (e) => e.target.classList?.remove("rol
 <!-- What's new: shared snippet (tools/whatsnew-snippet.html in s950rx-working). Edit the JSON block per release. -->
 <script id="whatsnew-data" type="application/json" data-app="S950rx" data-key="s950rx_whatsnew" data-legacy="s950rx_build" data-accent="#d8cca6">
 [
+  {
+    "build": 303,
+    "version": "v1.2",
+    "date": "26 Dec 2026",
+    "items": [
+      "V1.2B is now fully confirmed on a real S950: the DISK pages read correctly too.",
+      "Direction on a long sample no longer fails with a PEEK timeout: the sampler can take several seconds to reverse the audio, and the app now waits for it (up to 30 s) instead of giving up.",
+      "The Alternating loop now previews the way the sampler plays it: forward to the end marker, then backward to the loop start."
+    ]
+  },
   {
     "build": 301,
     "version": "v1.2",
