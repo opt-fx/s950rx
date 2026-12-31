@@ -1102,6 +1102,10 @@ details.tools .hint, details.tools .toolrow, details.tools .toolrow label.inline
 /* the sample badge keeps one width whichever of its four texts it shows, so the items beside it do not move */
 .edbadge { min-width: 112px; text-align: center; box-sizing: border-box; white-space: nowrap; }
 
+/* RS232 only: the MIDI controls go away (the class is on the page's body) */
+body.rs232only .midi-only { display: none !important; }
+.rsonly { font-size: 13px; color: var(--quiet); font-weight: 400; margin: 0; }
+
 </style>
 </head>
 <body>
@@ -1121,6 +1125,7 @@ details.tools .hint, details.tools .toolrow, details.tools .toolrow label.inline
       <label title="A pretend sampler held in this page, so you can try everything without a sampler. Resets when you reload."><input type="radio" name="target" value="virtual" checked> Demo</label>
     </div>
     <input id="baud" list="baudList" value="38400" inputmode="numeric" aria-label="Baud rate" title="Baud rate (use the sampler's ACTUAL figure)">
+    <label class="check rsonly" id="rs232onlyWrap" title="Use the sampler over RS232 only, with no MIDI cables at all. Connect never asks the sampler to switch over MIDI, so a sampler whose MIDI out does not work can still be used. Set MIDI page 5 on the sampler to RS232 first (it goes back to MIDI at every power-up)."><input type="checkbox" id="rs232only"> RS232 only (no MIDI)</label>
     <datalist id="baudList">
       <option value="9600"><option value="19200"><option value="38400"><option value="55555"><option value="100000">
     </datalist>
@@ -1167,21 +1172,22 @@ details.tools .hint, details.tools .toolrow, details.tools .toolrow label.inline
 
     <div class="panel">
       <div class="panel-head"><h2>Sampler control</h2></div>
-      <p class="hint">MIDI <i>or</i> RS232 (MIDI page 5). With MIDI connected <b>both ways</b> the app can flip it for you.</p>
-      <div class="ports">
+      <p class="hint midi-only">MIDI <i>or</i> RS232 (MIDI page 5). With MIDI connected <b>both ways</b> the app can flip it for you.</p>
+      <p class="hint rs-only" hidden>RS232 only: no MIDI is used. On the sampler, set MIDI page 5 to RS232 (it goes back to MIDI at every power-up), make the Baud box match, then Connect.</p>
+      <div class="ports midi-only">
         <label for="midiOut">MIDI out</label><select id="midiOut"><option value="">—</option></select>
         <label for="midiIn">MIDI in</label><select id="midiIn"><option value="">—</option></select>
       </div>
-      <div class="row"><button id="midiScan" class="small ghost">Find MIDI ports</button></div>
+      <div class="row midi-only"><button id="midiScan" class="small ghost">Find MIDI ports</button></div>
       <div class="buttons">
-        <button id="switchCtl" class="small primary" title="Flip the sampler between MIDI and RS232 control, and connect on the new link">Switch to RS232</button>
+        <button id="switchCtl" class="small primary midi-only" title="Flip the sampler between MIDI and RS232 control, and connect on the new link">Switch to RS232</button>
         <span id="ctlState" class="hint">Not connected</span>
       </div>
       <details class="tools" id="tools">
         <summary>Tools</summary>
         <div class="toolrow"><label class="inline hintlabel" title="Only changes how note names are shown and typed. The notes sent to the sampler never change.">Middle C <select id="keyNameSel"><option value="-2">C3 (S950 manual, Yamaha)</option><option value="-1">C4 (Roland, most software)</option><option value="0">C5 (note 36 is C3)</option></select></label></div>
         <div class="toolrow"><button id="forgetSerial" class="small ghost" title="Clear the remembered MIDI ports and serial port, so the app asks again next time">Forget saved ports</button></div>
-        <div class="toolrow"><button id="testMidi" data-needs="link" class="small ghost" title="Sends test programs of growing size over MIDI to find the largest your MIDI route can carry, and remembers it. Needs a MIDI connection. Uses the AUDITION program slot.">Test MIDI route</button> <span id="routeInfo" class="hint"></span></div>
+        <div class="toolrow midi-only"><button id="testMidi" data-needs="link" class="small ghost" title="Sends test programs of growing size over MIDI to find the largest your MIDI route can carry, and remembers it. Needs a MIDI connection. Uses the AUDITION program slot.">Test MIDI route</button> <span id="routeInfo" class="hint"></span></div>
         <div class="toolrow"><button id="resetAll" class="small ghost" title="Clear everything this page remembers (ports, baud rate, LCD colour, options) and start fresh">Reset all settings</button></div>
         <div class="toolrow"><span class="hint">Connection:</span> <span id="status" class="pill off">Not connected</span></div>
         <div id="romRow" class="toolrow" hidden><span class="hint">ROM:</span> <span id="romInfo" class="pill off" title="The operating system version the sampler reports, read from its memory after connecting"></span></div>
@@ -1190,7 +1196,7 @@ details.tools .hint, details.tools .toolrow, details.tools .toolrow label.inline
         
       </details>
       <label class="check ctlopt" title="Omni on: the sampler plays notes on every MIDI channel. Omni off: it only plays its basic channel, plus any other channels your keygroups use (MIDI page 1)"><input type="checkbox" id="omni" data-needs="link" disabled> Omni (play on every MIDI channel)</label>
-      <label class="check ctlopt" title="When you press Disconnect over serial, set the sampler back to MIDI control first"><input type="checkbox" id="autoHandBack"> Hand back to MIDI on disconnect</label>
+      <label class="check ctlopt midi-only" title="When you press Disconnect over serial, set the sampler back to MIDI control first"><input type="checkbox" id="autoHandBack"> Hand back to MIDI on disconnect</label>
     </div>
 
     <div class="panel log-panel">
@@ -1583,7 +1589,7 @@ details.tools .hint, details.tools .toolrow, details.tools .toolrow label.inline
   <p class="blurb">Works in Chrome and Edge. Safari and Firefox don't support Web MIDI or Web Serial, so they can't connect to a sampler.</p>
   <div class="footrow">
     <p class="orig">Original concept and code: <a href="https://github.com/dxzl/akai-s950" target="_blank" rel="noopener">dxzl</a>, <i>S950rs</i> v2.4, GPL. Unofficial tool, not affiliated with or endorsed by Akai Professional. Akai is a trade mark of inMusic Brands.</p>
-    <p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 304">v1.2</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmask2"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmask2)"/></svg></a></p>
+    <p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 305">v1.2</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmask2"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmask2)"/></svg></a></p>
   </div>
 </footer>
 
@@ -9879,6 +9885,7 @@ function fillProgramSelect() {
 }
 async function selectProgramOnUnit(it) {
   if (app.mode === "virtual") return log("info", "the demo sampler has no MIDI to select a program with");
+  if (app.rs232Only) return log("error", "selecting a program sends a MIDI program change, which RS232 only mode does not use: press PROGRAM on the sampler instead");
   if (app.mode !== "midi") return log("error", "selecting a program needs the MIDI link (switch to MIDI first)");
   await withBusy(`Selecting ${it.name}`, async (s) => {
     const p = await s.getProgram(it.index);
@@ -10108,7 +10115,7 @@ setInterval(async () => {
     app.linkLost = true;
     app.console?.lamp();
     refreshEnabled();
-    log("error", app.mode === "serial" ? `no reply from the sampler over RS232 at ${$2("baud").value} baud. Either the Baud box does not match the sampler's figure, or it was switched off and on and has come back on MIDI control: press Switch to RS232 (needs the MIDI cable both ways)` : "no reply from the sampler: is it switched on, and still connected?");
+    log("error", app.mode === "serial" ? app.noReplyHelp($2("baud").value) : "no reply from the sampler: is it switched on, and still connected?");
   }
 }, 7e3);
 var tooBigForMidi = () => {
@@ -10348,7 +10355,14 @@ async function showRom() {
   }
 }
 function applyMode() {
+  const only = $2("rs232only").checked;
+  if (only && document.querySelector("input[name=target][value=midi]").checked) document.querySelector("input[name=target][value=serial]").checked = true;
+  document.querySelector("input[name=target][value=midi]").parentElement.hidden = only;
   app.mode = document.querySelector("input[name=target]:checked").value;
+  app.rs232Only = only && app.mode === "serial";
+  document.body.classList.toggle("rs232only", app.rs232Only);
+  document.querySelector(".rs-only").hidden = !app.rs232Only;
+  $2("rs232onlyWrap").hidden = app.mode === "midi";
   $2("serialWarn").hidden = !(app.mode === "serial" && !webSerialSupported());
   $2("baud").hidden = app.mode !== "serial";
   store.set("s950.target", app.mode);
@@ -10376,6 +10390,23 @@ function refreshEnabled() {
   refreshRouteInfo();
 }
 document.querySelectorAll("input[name=target]").forEach((r) => r.onchange = applyMode);
+$2("rs232only").checked = (() => {
+  try {
+    return localStorage.getItem("s950.rs232only") === "1";
+  } catch {
+    return false;
+  }
+})();
+$2("rs232only").onchange = () => {
+  if (app.session && app.mode !== "virtual") {
+    $2("rs232only").checked = !$2("rs232only").checked;
+    return log("error", "disconnect first");
+  }
+  store.set("s950.rs232only", $2("rs232only").checked ? "1" : "0");
+  applyMode();
+  log("info", $2("rs232only").checked ? "RS232 only is on: no MIDI is used. Set MIDI page 5 on the sampler to RS232 before you connect" : "RS232 only is off: Connect asks the sampler over MIDI to switch to RS232");
+};
+app.noReplyHelp = (baud) => app.rs232Only ? `no reply from the sampler over RS232 at ${baud} baud. On the sampler, check MIDI page 5 is set to RS232 (it goes back to MIDI at every power-up) and that the Baud box matches the figure shown there; then check the cable and the adapter. Press Disconnect and Connect again once that is fixed` : `no reply from the sampler over RS232 at ${baud} baud. Either the Baud box does not match the sampler's figure, or it was switched off and on and has come back on MIDI control: press Switch to RS232 (needs the MIDI cable both ways)`;
 var sleep5 = (ms) => new Promise((r) => setTimeout(r, ms));
 var store = {
   get(k) {
@@ -10459,7 +10490,7 @@ async function connect(preChosen) {
       log("info", `connected over MIDI (${name}); the sampler must be on MIDI control (page 5)`);
     } else {
       if (!webSerialSupported()) return log("error", "Web Serial unavailable; use Chrome or Edge on localhost");
-      if (!preChosen) return await toRs232Flow();
+      if (!preChosen) return await (app.rs232Only ? serialOnlyFlow() : toRs232Flow());
       const t = preChosen;
       const info = t.info;
       const flow = baud >= 5e4 ? "hardware" : "none";
@@ -10471,6 +10502,25 @@ async function connect(preChosen) {
     }
     app.noService = false;
     app.session = new S950Session(app.transport, { log: sessionLog });
+    if (app.rs232Only) {
+      const shown = $2("status").textContent;
+      setStatus("Waiting for the sampler\u2026", "busy");
+      let ok = await app.session.ping(2500);
+      if (!ok) ok = await app.session.ping(2500);
+      if (!ok) {
+        log("error", app.noReplyHelp(baud));
+        try {
+          await app.transport.close();
+        } catch {
+        }
+        app.session = null;
+        app.transport = null;
+        setStatus("Not connected", "off");
+        refreshEnabled();
+        return;
+      }
+      setStatus(shown, "on");
+    }
     refreshEnabled();
     await refreshCatalog();
     try {
@@ -10492,7 +10542,7 @@ $2("connect").onclick = () => connect();
 }
 $2("baud").addEventListener("change", () => store.set("s950.baud", $2("baud").value));
 async function disconnect() {
-  if (app.mode === "serial" && app.session && !app.linkLost && $2("autoHandBack").checked) await handBackToMidi(true);
+  if (app.mode === "serial" && app.session && !app.linkLost && !app.rs232Only && $2("autoHandBack").checked) await handBackToMidi(true);
   try {
     await app.transport?.close();
   } catch {
@@ -10559,7 +10609,21 @@ $2("midiScan").onclick = scanMidi;
 $2("progMidi").addEventListener("input", () => {
   $2("progMidi").dataset.touched = "1";
 });
+async function serialOnlyFlow() {
+  if (!webSerialSupported()) return log("error", "Web Serial unavailable; use Chrome or Edge on localhost");
+  const serial = new SerialTransport();
+  try {
+    await serial.choose({ prefer: store.get("s950.serialId") ?? "" });
+    if (serial.id) store.set("s950.serialId", serial.id);
+    log("info", serial.reused ? `using the serial port you allowed before (${serial.info})` : `serial port chosen (${serial.info})`);
+  } catch (e) {
+    return log("error", `serial: ${e.message}`);
+  }
+  if (app.session) await disconnect();
+  return connect(serial);
+}
 async function toRs232Flow() {
+  if (app.rs232Only) return serialOnlyFlow();
   if (!webSerialSupported()) return log("error", "Web Serial unavailable; use Chrome or Edge on localhost");
   if (!midi.access) await scanMidi();
   if (!midi.access) return;
@@ -10615,6 +10679,7 @@ async function toRs232Flow() {
   await connect(serial);
 }
 async function handBackToMidi(quiet) {
+  if (app.rs232Only) return log("error", "RS232 only is on, so there is no MIDI to hand the sampler back to");
   if (!app.session || app.mode !== "serial") return log("error", "connect over RS232 first");
   try {
     rememberOverall(await app.session.switchControl("MIDI"));
@@ -10734,6 +10799,7 @@ $2("resetAll").onclick = () => {
   }).finally(() => location.reload());
 };
 $2("switchCtl").onclick = async () => {
+  if (app.rs232Only) return;
   if (app.session && app.mode === "serial" && app.linkLost) {
     await disconnect();
     return toRs232Flow();
@@ -10767,7 +10833,7 @@ async function withBusy(label, fn) {
   } catch (e) {
     const silent = app.mode === "serial" && /\(0 byte\(s\) received\)/.test(e.message);
     log("error", `${label}: ${e.message}`);
-    if (silent) log("info", `nothing came back at ${$2("baud").value} baud. Does the Baud box match the figure the sampler was switched to? Over RS232 the app cannot change it; connect over MIDI and press Switch to RS232 (it sets the sampler to the baud in the box, or fills the box from the sampler).`);
+    if (silent) log("info", app.rs232Only ? app.noReplyHelp($2("baud").value) : `nothing came back at ${$2("baud").value} baud. Does the Baud box match the figure the sampler was switched to? Over RS232 the app cannot change it; connect over MIDI and press Switch to RS232 (it sets the sampler to the baud in the box, or fills the box from the sampler).`);
   } finally {
     app.jobs--;
     setStatus(prev, prevCls);
@@ -11003,6 +11069,15 @@ document.addEventListener("animationend", (e) => e.target.classList?.remove("rol
 <!-- What's new: shared snippet (tools/whatsnew-snippet.html in s950rx-working). Edit the JSON block per release. -->
 <script id="whatsnew-data" type="application/json" data-app="S950rx" data-key="s950rx_whatsnew" data-legacy="s950rx_build" data-accent="#d8cca6">
 [
+  {
+    "build": 305,
+    "version": "v1.2",
+    "date": "30 Dec 2026",
+    "items": [
+      "New: RS232 only (no MIDI). Tick it beside the Baud box and Connect opens the serial port and talks to the sampler directly, with no MIDI cables and no request to switch the sampler over MIDI. It is for samplers whose MIDI out does not answer. Set MIDI page 5 on the sampler to RS232 first (it goes back to MIDI at every power-up).",
+      "In this mode the MIDI controls are hidden, and if the sampler does not answer the app says what to check."
+    ]
+  },
   {
     "build": 303,
     "version": "v1.2",
