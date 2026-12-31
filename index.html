@@ -1125,7 +1125,7 @@ body.rs232only .midi-only { display: none !important; }
       <label title="A pretend sampler held in this page, so you can try everything without a sampler. Resets when you reload."><input type="radio" name="target" value="virtual" checked> Demo</label>
     </div>
     <input id="baud" list="baudList" value="38400" inputmode="numeric" aria-label="Baud rate" title="Baud rate (use the sampler's ACTUAL figure)">
-    <label class="check rsonly" id="rs232onlyWrap" title="Use the sampler over RS232 only, with no MIDI cables at all. Connect never asks the sampler to switch over MIDI, so a sampler whose MIDI out does not work can still be used. Set MIDI page 5 on the sampler to RS232 first (it goes back to MIDI at every power-up)."><input type="checkbox" id="rs232only"> RS232 only (no MIDI)</label>
+    <label class="check rsonly" id="rs232onlyWrap" title="Use the sampler over RS232 only, with no MIDI cables at all. Connect never asks the sampler to switch over MIDI, so the sampler can still be used if its MIDI out does not work, or if you have no MIDI ports to spare. Set MIDI page 5 on the sampler to RS232 first (it goes back to MIDI at every power-up)."><input type="checkbox" id="rs232only"> RS232 only (no MIDI)</label>
     <datalist id="baudList">
       <option value="9600"><option value="19200"><option value="38400"><option value="55555"><option value="100000">
     </datalist>
@@ -11074,8 +11074,8 @@ document.addEventListener("animationend", (e) => e.target.classList?.remove("rol
     "version": "v1.2",
     "date": "30 Dec 2026",
     "items": [
-      "New: RS232 only (no MIDI). Tick it beside the Baud box and Connect opens the serial port and talks to the sampler directly, with no MIDI cables and no request to switch the sampler over MIDI. It is for samplers whose MIDI out does not answer. Set MIDI page 5 on the sampler to RS232 first (it goes back to MIDI at every power-up).",
-      "In this mode the MIDI controls are hidden, and if the sampler does not answer the app says what to check."
+      "New: RS232 only (no MIDI). Tick it beside the Baud box and Connect talks to the sampler over the serial cable alone: no MIDI cables, and no request to switch the sampler over from MIDI. Use it if your sampler's MIDI out does not answer, or if you have no MIDI ports to spare. Before connecting, set MIDI page 5 on the sampler to RS232 (it returns to MIDI at every power-up).",
+      "The MIDI controls are hidden in this mode. If the sampler does not answer, the app tells you what to check."
     ]
   },
   {
