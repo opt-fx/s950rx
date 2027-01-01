@@ -1106,6 +1106,9 @@ details.tools .hint, details.tools .toolrow, details.tools .toolrow label.inline
 body.rs232only .midi-only { display: none !important; }
 .rsonly { font-size: 13px; color: var(--quiet); font-weight: 400; margin: 0; }
 
+.fwdrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 16px 0 0; }
+.fwdrow select { min-width: 0; max-width: 220px; }
+
 </style>
 </head>
 <body>
@@ -1174,6 +1177,10 @@ body.rs232only .midi-only { display: none !important; }
       <div class="panel-head"><h2>Sampler control</h2></div>
       <p class="hint midi-only">MIDI <i>or</i> RS232 (MIDI page 5). With MIDI connected <b>both ways</b> the app can flip it for you.</p>
       <p class="hint rs-only" hidden>RS232 only: no MIDI is used. On the sampler, set MIDI page 5 to RS232 (it goes back to MIDI at every power-up), make the Baud box match, then Connect.</p>
+      <div class="row fwdrow" id="fwdRow" hidden>
+        <label class="check rsonly" title="Send notes and controllers from a MIDI input on this computer (a keyboard, a sequencer, a virtual loop-back port) to the sampler over the RS232 cable. Channel messages only; SysEx is never forwarded."><input type="checkbox" id="fwdOn"> Forward MIDI in to the sampler</label>
+        <select id="fwdIn" aria-label="MIDI input to forward" disabled></select>
+      </div>
       <div class="ports midi-only">
         <label for="midiOut">MIDI out</label><select id="midiOut"><option value="">—</option></select>
         <label for="midiIn">MIDI in</label><select id="midiIn"><option value="">—</option></select>
@@ -1386,7 +1393,7 @@ body.rs232only .midi-only { display: none !important; }
         <div class="row wrap">
           <label class="inline">Sample <select id="edSel" class="selfix" data-needs="link"><option value="" disabled selected>Load from sampler</option></select></label>
           <button id="edReload" class="ghost small" disabled title="Read this sample from the sampler again, for when it was changed on the unit. Unsent audio edits are discarded (you are asked first)">Reload</button>
-          <label class="inline only-sample" title="Plays through a one-keygroup program called AUDITION that the app writes to the sampler. Needs a MIDI connection: the sampler ignores MIDI notes while set to RS232."><button id="edAudition" class="small" disabled>♪ Play on sampler (hold)</button> note <input id="edAudNote" type="number" min="0" max="127" value="60" style="width:62px"> <span id="edAudName" class="notename"></span></label>
+          <label class="inline only-sample" title="Plays through a one-keygroup program called AUDITION that the app writes to the sampler. Works over MIDI, or over RS232 (the notes go down the serial cable)."><button id="edAudition" class="small" disabled>♪ Play on sampler (hold)</button> note <input id="edAudNote" type="number" min="0" max="127" value="60" style="width:62px"> <span id="edAudName" class="notename"></span></label>
           <span class="vdiv" aria-hidden="true"></span>
           <button id="edOpenWav" class="ghost small" title="Open a WAV or AIFF file from your computer straight into the editor, no sampler needed">Open from computer…</button>
           <input id="edWavInput" type="file" accept=".wav,.aif,.aiff,audio/wav,audio/x-wav,audio/aiff" hidden>
@@ -1589,7 +1596,7 @@ body.rs232only .midi-only { display: none !important; }
   <p class="blurb">Works in Chrome and Edge. Safari and Firefox don't support Web MIDI or Web Serial, so they can't connect to a sampler.</p>
   <div class="footrow">
     <p class="orig">Original concept and code: <a href="https://github.com/dxzl/akai-s950" target="_blank" rel="noopener">dxzl</a>, <i>S950rs</i> v2.4, GPL. Unofficial tool, not affiliated with or endorsed by Akai Professional. Akai is a trade mark of inMusic Brands.</p>
-    <p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 305">v1.2</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmask2"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmask2)"/></svg></a></p>
+    <p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 306">v1.2</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmask2"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmask2)"/></svg></a></p>
   </div>
 </footer>
 
@@ -1805,8 +1812,8 @@ var VirtualTransport = class {
 };
 var webMidiSupported = () => typeof navigator !== "undefined" && "requestMIDIAccess" in navigator;
 var WebMidiTransport = class {
-  constructor(access) {
-    this.access = access;
+  constructor(access2) {
+    this.access = access2;
     this.baudRate = 31250;
     this.onBytes = () => {
     };
@@ -3804,10 +3811,10 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
     if (!on) return;
     const audio = dirtyAudio(), slices = isBreak() ? api?.sliceStatus?.() ?? null : null;
     const text = audio ? "Not on sampler" : slices === "pending" ? "Slices not sent" : slices === "sent" ? "Slices sent" : "On sampler";
-    const pending = audio || slices === "pending";
+    const pending2 = audio || slices === "pending";
     badge.textContent = text;
-    badge.classList.toggle("pending", pending);
-    badge.classList.toggle("ok", !pending);
+    badge.classList.toggle("pending", pending2);
+    badge.classList.toggle("ok", !pending2);
     badge.title = slices ? "Edit break sends the slices, not the loaded sample. This says whether the slices as they stand now (cuts, fades, stretches, names) have been sent to the sampler." : "Whether the sampler has the sound you are looking at. Edited or opened audio only reaches the sampler when you send it.";
   }
   function syncInputs() {
@@ -4426,7 +4433,7 @@ function initSampleEditor({ app: app2, $: $3, log: log2, withBusy: withBusy2, re
   const AUD_PROG = 127;
   let audFlip = 0;
   const sleep6 = (ms) => new Promise((r) => setTimeout(r, ms));
-  const midiOk = () => app2.mode === "midi" && !!app2.session && !!state.ed;
+  const midiOk = () => (app2.mode === "midi" || app2.mode === "serial") && !!app2.session && !!state.ed;
   let held = null;
   window.addEventListener("s950:audition-stale", () => {
     state.aud = null;
@@ -5007,12 +5014,12 @@ function initRecordGuide({ app: app2, $: $3, log: log2, withBusy: withBusy2, ref
     if (seq) return;
     const list = app2.queue.filter((q) => nameOk(q.name));
     if (!list.length) return log2("error", "the queue is empty");
-    const seen = /* @__PURE__ */ new Map();
+    const seen2 = /* @__PURE__ */ new Map();
     for (const q of list) {
       const k = q.name.trim().slice(0, 10).toUpperCase();
-      seen.set(k, [...seen.get(k) || [], q.file.name]);
+      seen2.set(k, [...seen2.get(k) || [], q.file.name]);
     }
-    const dup = [...seen].filter(([, v]) => v.length > 1);
+    const dup = [...seen2].filter(([, v]) => v.length > 1);
     if (dup.length) return log2("error", `the sampler keeps only 10 characters of a name, so these files would get the same name: ${dup.map(([k, v]) => `"${k}" (${v.join(", ")})`).join("; ")}. Rename them in the Name on sampler column first.`);
     seq = { stop: false };
     $3("recSeqStop").hidden = false;
@@ -6603,7 +6610,7 @@ function initMangle({ app: app2, $: $3, log: log2, withBusy: withBusy2, refreshC
     renderSlices();
     if (note) log2("info", note);
   }
-  function spinner(input, step, what = "echo") {
+  function spinner(input2, step, what = "echo") {
     const wrap = el2("span", "spin");
     const up = el2("button", "spinbtn", "\u25B2"), down = el2("button", "spinbtn", "\u25BC");
     up.type = down.type = "button";
@@ -6612,7 +6619,7 @@ function initMangle({ app: app2, $: $3, log: log2, withBusy: withBusy2, refreshC
     down.title = `Lower ${what} (shift: bigger step)`;
     up.onclick = (ev) => step(1, ev.shiftKey);
     down.onclick = (ev) => step(-1, ev.shiftKey);
-    input.addEventListener("keydown", (ev) => {
+    input2.addEventListener("keydown", (ev) => {
       if (ev.key === "ArrowUp" || ev.key === "ArrowDown") {
         ev.preventDefault();
         step(ev.key === "ArrowUp" ? 1 : -1, ev.shiftKey);
@@ -6620,7 +6627,7 @@ function initMangle({ app: app2, $: $3, log: log2, withBusy: withBusy2, refreshC
     });
     const arrows = el2("span", "spinarrows");
     arrows.append(up, down);
-    wrap.append(input, arrows);
+    wrap.append(input2, arrows);
     return wrap;
   }
   const ctx = {};
@@ -7712,7 +7719,7 @@ function initConsole({ app: app2 }) {
   let note = null;
   let prog = null;
   let unit = null;
-  let timer = 0;
+  let timer2 = 0;
   const tab = () => document.querySelector(".tab.on")?.dataset.tab ?? "send";
   const linkText = () => $("status").textContent.replace(/…$/, "");
   function idlePage() {
@@ -7753,8 +7760,8 @@ function initConsole({ app: app2 }) {
     fit();
   }
   const soon = () => {
-    clearTimeout(timer);
-    timer = setTimeout(render, 30);
+    clearTimeout(timer2);
+    timer2 = setTimeout(render, 30);
   };
   const watch = (node, opts = { childList: true, characterData: true, subtree: true }) => node && new MutationObserver(soon).observe(node, opts);
   watch($("status"));
@@ -7923,12 +7930,12 @@ var S950Session = class {
         throw new TimeoutError(`timeout waiting for ${what} (${got.length} byte(s) received)`);
       }
       await new Promise((r) => {
-        const timer = setTimeout(() => {
+        const timer2 = setTimeout(() => {
           this.waiter = null;
           r();
         }, Math.min(left, 100));
         this.waiter = () => {
-          clearTimeout(timer);
+          clearTimeout(timer2);
           this.waiter = null;
           r();
         };
@@ -9885,8 +9892,7 @@ function fillProgramSelect() {
 }
 async function selectProgramOnUnit(it) {
   if (app.mode === "virtual") return log("info", "the demo sampler has no MIDI to select a program with");
-  if (app.rs232Only) return log("error", "selecting a program sends a MIDI program change, which RS232 only mode does not use: press PROGRAM on the sampler instead");
-  if (app.mode !== "midi") return log("error", "selecting a program needs the MIDI link (switch to MIDI first)");
+  if (app.mode !== "midi" && app.mode !== "serial") return log("error", "selecting a program needs a connection to the sampler");
   await withBusy(`Selecting ${it.name}`, async (s) => {
     const p = await s.getProgram(it.index);
     const o = await s.getOverall();
@@ -10208,7 +10214,7 @@ function renderCatalog() {
   const { programs, samples } = app.catalog;
   $2("progCount").textContent = programs.length ? `(${programs.length})` : "";
   $2("sampCount").textContent = samples.length ? `(${samples.length})` : "";
-  const fill = (listEl, items, actions, empty, numOf = (it) => it.index, tail = null) => {
+  const fill2 = (listEl, items, actions, empty, numOf = (it) => it.index, tail = null) => {
     listEl.innerHTML = "";
     if (!items.length) {
       listEl.append(Object.assign(el("li", "empty", empty)));
@@ -10236,7 +10242,7 @@ function renderCatalog() {
       listEl.append(li);
     }
   };
-  fill($2("progList"), programs, [["\u270E", "Load into the builder", loadProgramIntoBuilder], ["\u25C9", "Make this the active program on the sampler (MIDI program change, so it needs MIDI; the sampler must have program change switched on)", selectProgramOnUnit]].concat(programs.length > 1 ? [["\u2715", "Delete from the sampler (Shift-click to rehearse: nothing is deleted)", (it, ev) => deleteItem("program", it, ev)]] : []), "no programs", (it) => it.index + 1, (it) => it.midiProgram == null ? "" : `(${it.midiProgram + 1})`);
+  fill2($2("progList"), programs, [["\u270E", "Load into the builder", loadProgramIntoBuilder], ["\u25C9", "Make this the active program on the sampler (sends a MIDI program change, over MIDI or down the RS232 cable; the sampler must have program change switched on)", selectProgramOnUnit]].concat(programs.length > 1 ? [["\u2715", "Delete from the sampler (Shift-click to rehearse: nothing is deleted)", (it, ev) => deleteItem("program", it, ev)]] : []), "no programs", (it) => it.index + 1, (it) => it.midiProgram == null ? "" : `(${it.midiProgram + 1})`);
   {
     const count = /* @__PURE__ */ new Map();
     for (const p of programs) if (p.midiProgram != null) count.set(p.midiProgram, (count.get(p.midiProgram) || 0) + 1);
@@ -10248,7 +10254,7 @@ function renderCatalog() {
       }
     });
   }
-  fill($2("sampList"), samples, [["\u270E", "Open in Edit sample", (it) => app.editor?.open(it, "sample")], ["\u2702", "Open in Edit break (to slice it)", (it) => app.editor?.open(it, "break")], ["\u2193", "Fetch to computer as WAV", fetchSampleToWav], ["\u2715", "Delete from the sampler (Shift-click to rehearse: nothing is deleted)", (it, ev) => deleteItem("sample", it, ev)]], "no samples");
+  fill2($2("sampList"), samples, [["\u270E", "Open in Edit sample", (it) => app.editor?.open(it, "sample")], ["\u2702", "Open in Edit break (to slice it)", (it) => app.editor?.open(it, "break")], ["\u2193", "Fetch to computer as WAV", fetchSampleToWav], ["\u2715", "Delete from the sampler (Shift-click to rehearse: nothing is deleted)", (it, ev) => deleteItem("sample", it, ev)]], "no samples");
   app.editor?.refresh();
   {
     const pm = $2("progMidi");
@@ -10365,6 +10371,7 @@ function applyMode() {
   $2("rs232onlyWrap").hidden = app.mode === "midi";
   $2("serialWarn").hidden = !(app.mode === "serial" && !webSerialSupported());
   $2("baud").hidden = app.mode !== "serial";
+  $2("fwdRow").hidden = app.mode !== "serial";
   store.set("s950.target", app.mode);
   refreshEnabled();
 }
@@ -10577,14 +10584,14 @@ async function scanMidi() {
   try {
     midi.access ??= await WebMidiTransport.request();
     const { inputs, outputs } = new WebMidiTransport(midi.access).ports();
-    const fill = (sel, items, saved) => {
+    const fill2 = (sel, items, saved) => {
       sel.innerHTML = "";
       sel.append(Object.assign(el("option", null, items.length ? "\u2014 choose \u2014" : "none found"), { value: "" }));
       for (const p of items) sel.append(Object.assign(el("option", null, p.name), { value: p.id }));
       sel.value = saved && items.some((p) => p.id === saved) ? saved : "";
     };
-    fill($2("midiOut"), outputs, store.get("s950.midiOut"));
-    fill($2("midiIn"), inputs, store.get("s950.midiIn"));
+    fill2($2("midiOut"), outputs, store.get("s950.midiOut"));
+    fill2($2("midiIn"), inputs, store.get("s950.midiIn"));
     for (const id of ["midiOut", "midiIn"]) {
       const sel = $2(id);
       const tip = () => sel.title = sel.selectedOptions[0]?.textContent ?? "";
@@ -10840,6 +10847,126 @@ async function withBusy(label, fn) {
   }
 }
 
+// src/midiforward.js
+var access = null;
+var input = null;
+var pending = [];
+var timer = null;
+var seen = 0;
+var announced = false;
+var chanLen = (st) => (st & 240) === 192 || (st & 240) === 208 ? 2 : 3;
+var canSend = () => app.mode === "serial" && app.transport && app.session;
+async function send(data) {
+  try {
+    await app.transport.write(Uint8Array.from(data));
+  } catch (e) {
+    log("error", `MIDI in: ${e.message}`);
+  }
+}
+function flush() {
+  if (!pending.length) {
+    clearInterval(timer);
+    timer = null;
+    return;
+  }
+  if (!canSend()) {
+    pending = [];
+    return;
+  }
+  if (app.session.busy) return;
+  const out = pending;
+  pending = [];
+  for (const m of out) send(m);
+}
+function forwardMessage(data) {
+  const st = data[0];
+  if (!(st >= 128 && st < 240) || data.length < chanLen(st)) return false;
+  if (!canSend()) return false;
+  const m = Array.from(data).slice(0, chanLen(st));
+  if (app.session.busy) {
+    if ((st & 240) === 144 && m[2] > 0) return false;
+    if (pending.length < 64) pending.push(m);
+    timer ??= setInterval(flush, 40);
+    return false;
+  }
+  if (pending.length) flush();
+  seen++;
+  if (!announced) {
+    announced = true;
+    log("info", `forwarding MIDI in (${input?.name ?? "input"}) to the sampler over RS232`);
+  }
+  send(m);
+  return true;
+}
+function listen() {
+  if (input) {
+    input.onmidimessage = null;
+    input = null;
+  }
+  if (!$2("fwdOn").checked || !access) return;
+  input = access.inputs.get($2("fwdIn").value) ?? null;
+  if (input) input.onmidimessage = (e) => forwardMessage(e.data);
+  announced = false;
+}
+function fill() {
+  const sel = $2("fwdIn"), want = store.get("s950.fwdIn");
+  sel.textContent = "";
+  for (const p of access.inputs.values()) {
+    const o = document.createElement("option");
+    o.value = p.id;
+    o.textContent = p.name || p.id;
+    sel.appendChild(o);
+  }
+  if (!sel.options.length) {
+    const o = document.createElement("option");
+    o.value = "";
+    o.textContent = "No MIDI inputs found";
+    sel.appendChild(o);
+  }
+  if (want && [...sel.options].some((o) => o.value === want)) sel.value = want;
+  sel.title = sel.selectedOptions[0]?.textContent ?? "";
+}
+async function turnOn() {
+  if (!navigator.requestMIDIAccess) {
+    $2("fwdOn").checked = false;
+    return log("error", "this browser has no Web MIDI");
+  }
+  try {
+    access ??= await navigator.requestMIDIAccess({ sysex: false });
+  } catch (e) {
+    $2("fwdOn").checked = false;
+    return log("error", `MIDI in: ${e.message}`);
+  }
+  access.onstatechange = () => {
+    fill();
+    listen();
+  };
+  fill();
+  if (!access.inputs.size) log("info", "no MIDI inputs found to forward");
+  listen();
+}
+function initForward() {
+  $2("fwdOn").checked = store.get("s950.fwdOn") === "1";
+  $2("fwdOn").onchange = async () => {
+    store.set("s950.fwdOn", $2("fwdOn").checked ? "1" : "0");
+    if ($2("fwdOn").checked) await turnOn();
+    else listen();
+    $2("fwdIn").disabled = !$2("fwdOn").checked;
+  };
+  const show = () => {
+    $2("fwdIn").hidden = !$2("fwdOn").checked;
+  };
+  show();
+  $2("fwdOn").addEventListener("change", show);
+  $2("fwdIn").onchange = () => {
+    store.set("s950.fwdIn", $2("fwdIn").value);
+    $2("fwdIn").title = $2("fwdIn").selectedOptions[0]?.textContent ?? "";
+    listen();
+  };
+  $2("fwdIn").disabled = !$2("fwdOn").checked;
+  if ($2("fwdOn").checked) turnOn();
+}
+
 // src/app.js
 document.querySelectorAll(".tab").forEach((t) => {
   t.onclick = () => {
@@ -10986,6 +11113,7 @@ try {
 } catch {
 }
 initKeyNames();
+initForward();
 var dropFocus = (el2) => setTimeout(() => {
   if (el2 && el2 === document.activeElement) el2.blur();
 }, 0);
@@ -11069,6 +11197,15 @@ document.addEventListener("animationend", (e) => e.target.classList?.remove("rol
 <!-- What's new: shared snippet (tools/whatsnew-snippet.html in s950rx-working). Edit the JSON block per release. -->
 <script id="whatsnew-data" type="application/json" data-app="S950rx" data-key="s950rx_whatsnew" data-legacy="s950rx_build" data-accent="#d8cca6">
 [
+  {
+    "build": 306,
+    "version": "v1.2",
+    "date": "1 Jan 2027",
+    "items": [
+      "New: Forward MIDI in to the sampler. With the sampler on RS232 its MIDI input is not used, so a keyboard or sequencer cannot play it. Tick this (it shows when RS232 is the target), pick a MIDI input on your computer, a virtual loop-back port included, and notes, controllers, pitch bend and program changes are sent to the sampler down the serial cable. SysEx is never forwarded, and new notes are held back while the app is talking to the sampler, so a transfer cannot be disturbed.",
+      "Select program (the ◉ button) and Play on sampler now work over RS232 too: the notes and program changes go down the serial cable. RS232 only mode no longer refuses them."
+    ]
+  },
   {
     "build": 305,
     "version": "v1.2",
